@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>X4 Council Prototype // Puente Táctico</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body data-universe="vanilla" data-alert="nominal">
+  <div class="hud-backdrop" aria-hidden="true"></div>
+
+  <div class="bridge-shell">
+    <!-- RAIL DE NAVEGACIÓN TÁCTICA (FIJO, CERO SCROLLBARS) -->
+    <aside class="nav-rail">
+      <div class="rail-top-group">
+        <!-- Placa Identidad de Organización y Mesa -->
+        <div class="tac-corners org-plate">
+          <div class="org-top">
+            <div class="org-id">
+              <button type="button" class="emblem-ring" id="btn-rail-logo" title="Clic para subir logo de facción">
+                <img id="org-logo-img" alt="Logo de facción" />
+                <svg class="swi-only" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="var(--amber)" stroke-width="1.8">
+                  <polygon points="12,2 21,7 21,17 12,22 3,17 3,7"/>
+                  <line x1="12" y1="2" x2="12" y2="22"/>
+                  <circle cx="12" cy="12" r="4" stroke="var(--cyan)"/>
+                </svg>
+                <svg class="x4-only" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--cyan)" stroke-width="1.6">
+                  <circle class="gate-spin" cx="12" cy="12" r="9" stroke-dasharray="4 3"/>
+                  <circle cx="12" cy="12" r="5" stroke="var(--amber)"/>
+                  <circle cx="12" cy="12" r="1.5" fill="var(--cyan)"/>
+                </svg>
+              </button>
+              <div style="min-width:0;">
+                <div class="org-name" id="rail-org-name">CORPORACIÓN KADEK</div>
+                <div class="council-subname" id="rail-council-name">CÓNCLAVE DE PUERTA</div>
+              </div>
+            </div>
+            <button type="button" class="hud-btn hud-btn-xs" id="btn-edit-identity" title="Nombrar Organización, Mesa o subir Logo">✎</button>
+          </div>
+
+          <div class="org-script-line">
+            <span id="lore-org-script" class="lore-script-row" title="Transcripción en escritura del universo"></span>
+            <span class="mono" style="font-size:9.5px;color:var(--text-muted);" id="script-badge-label">X4-GLYPH</span>
+          </div>
+
+          <!-- Selector rápido de Estilo / Universo -->
+          <div class="theme-switch" role="group" aria-label="Universo y estilo visual">
+            <button type="button" class="theme-btn is-active" data-set-universe="vanilla">🌌 X4 · LORE</button>
+            <button type="button" class="theme-btn" data-set-universe="swi">⚔ SWI · AUREBESH</button>
+          </div>
+          <select id="sel-universe" class="hud-select" hidden aria-hidden="true">
+            <option value="vanilla">vanilla</option>
+            <option value="swi">swi</option>
+          </select>
+        </div>
+
+        <!-- 6 Vistas Principales -->
+        <nav class="nav-list" aria-label="Vistas principales">
+          <button type="button" class="nav-btn is-active" data-view="council">
+            <span>💬 Puente de Mando</span>
+            <span class="nav-tag" id="rail-target-count">4/4</span>
+          </button>
+          <button type="button" class="nav-btn" data-view="missions" id="btn-campaign">
+            <span>🎯 Misiones</span>
+            <span class="nav-tag" id="rail-missions-count">00</span>
+          </button>
+          <button type="button" class="nav-btn" data-view="assets" id="btn-fleet-inspector">
+            <span>📦 Activos y Planif.</span>
+            <span class="nav-tag" id="rail-assets-count">0N/0E</span>
+          </button>
+          <button type="button" class="nav-btn" data-view="alerts" id="btn-alerts">
+            <span>🚨 Amenazas</span>
+            <span class="nav-tag" id="rail-alerts-count">00</span>
+          </button>
+          <button type="button" class="nav-btn" data-view="delib" id="btn-internal-delib">
+            <span>🗣 Mesa Interna</span>
+            <span class="nav-tag" id="rail-delib-badge">HIST</span>
+          </button>
+          <button type="button" class="nav-btn" data-view="reports" id="btn-nav-reports">
+            <span>📄 Informes</span>
+            <span class="nav-tag" id="rail-reports-count">00</span>
+          </button>
+          <button type="button" class="nav-btn" data-view="system">
+            <span>⚙ Sistema, MCP y Voz</span>
+          </button>
+        </nav>
+
+        <!-- Visor Táctico conectado al MCP (Punto 2) -->
+        <div class="tac-corners holo-bay" id="holo-bay">
+          <div class="holo-bay-head">
+            <span class="mono" id="holo-bay-title">SECTOR // JUMP GRID</span>
+            <span id="lore-holo-script" class="lore-script-row"></span>
+          </div>
+          <div class="holo-screen">
+            <div class="holo-tooltip" id="holo-tooltip"></div>
+            <div class="led-bars-pair">
+              <div class="led-col" id="led-left" title="Operatividad de Flota"></div>
+              <div class="holo-svg-wrap" id="holo-svg-wrap"></div>
+              <div class="led-col" id="led-right" title="Integridad de Nave del Director"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tesorería en vivo debajo del gráfico de sector -->
+        <div class="tac-corners credits-bay" id="credits-bay">
+          <div class="credits-top">
+            <span>TESORERÍA EN VIVO</span>
+            <span id="credits-mcp-tag">OFFLINE</span>
+          </div>
+          <div class="credits-val-row">
+            <div class="credits-amount credits-offline" id="credits-live-box">
+              <span id="credits-num">MCP DESCONECTADO</span>
+              <svg class="swi-credit-icon swi-only" viewBox="0 0 28 32" aria-label="Créditos Galácticos">
+                <rect x="4" y="1" width="3.5" height="19"/>
+                <rect x="10" y="1" width="3.5" height="19"/>
+                <polygon points="2,8 26,8 12,31 7,31 19,12 2,12"/>
+              </svg>
+              <span class="x4-only" style="font-size:12px;color:var(--amber);">Cr</span>
+            </div>
+            <div style="display:flex;flex-direction:column;align-items:flex-end;gap:1px;">
+              <span id="credits-delta" class="mono" style="font-size:10px;"></span>
+              <span id="lore-credits-script" class="lore-script-row amber"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pie Fijo del Rail -->
+      <div class="rail-footer">
+        <div class="tac-corners telemetry-strip">
+          <div class="status-row">
+            <span class="led-pill" id="mcp-led-pill">
+              <span class="led-dot" id="mcp-led-dot"></span>
+              <span id="mcp-led-label">COMPROBANDO</span>
+            </span>
+            <div style="display:flex;align-items:center;gap:4px;">
+              <button type="button" class="pill-toggle compact" id="btn-mcp-toggle" aria-pressed="false" title="Encender/Apagar servidor MCP de X4">🔌 OFF</button>
+              <button type="button" class="hud-btn hud-btn-xs" id="btn-snapshot-refresh" title="Actualizar caché X4 ahora (0 tokens)">📸</button>
+            </div>
+          </div>
+          <div class="mono" style="font-size:10px;color:var(--text-dim);" id="val-x4-snapshot">SIN CACHÉ</div>
+        </div>
+
+        <div class="tac-corners telemetry-strip">
+          <div class="status-row">
+            <span class="led-pill">
+              <span class="led-dot" id="tts-led-dot"></span>
+              <span id="tts-led-label">VOZ REPOSO</span>
+            </span>
+            <div style="display:flex;align-items:center;gap:4px;">
+              <button type="button" class="pill-toggle compact" id="btn-tts-toggle" aria-pressed="true" title="Activar/Desactivar lectura por voz">🔊 ON</button>
+              <button type="button" class="pill-toggle compact" id="btn-sfx-toggle" aria-pressed="true" title="Micro-sonidos tácticos de cabina">🔔</button>
+            </div>
+          </div>
+        </div>
+
+        <button type="button" class="hud-btn hud-btn-sm" id="btn-mini-hud" title="Alternar modo HUD compacto junto a X4">🗗 Modo Mini HUD</button>
+      </div>
+    </aside>
+
+    <!-- ÁREA DE MANDO PRINCIPAL -->
+    <div class="main-area">
+      <!-- OVERLAY DE CABINA (SOLO EN MODO MINI HUD) -->
+      <div class="mini-hud-strip" id="mini-hud-strip">
+        <div class="mini-hud-head">
+          <div style="display:flex;align-items:center;gap:7px;min-width:0;">
+            <span class="led-dot" id="mini-mcp-dot"></span>
+            <strong style="color:var(--cyan);">OVERLAY CABINA</strong>
+            <span class="tac-badge" id="mini-credits-pill">OFFLINE</span>
+            <span class="bridge-alert-pill is-nominal" id="mini-alert-pill" title="Ir a Amenazas">● NOMINAL</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:5px;">
+            <button type="button" class="hud-btn hud-btn-xs" id="btn-mini-tts" title="Activar/Desactivar voz">🔊</button>
+            <button type="button" class="hud-btn hud-btn-xs" id="btn-mini-sfx" title="Micro-sonidos de cabina">🔔</button>
+            <button type="button" class="hud-btn hud-btn-xs hud-btn-primary" id="btn-exit-mini-hud" title="Volver al Puente completo">⤢ Expandir</button>
+          </div>
+        </div>
+        <div class="mini-hud-portraits" id="mini-hud-portraits"></div>
+      </div>
+
+      <header class="topbar">
+        <div class="topbar-left">
+          <h1 class="view-title" id="topbar-view-title">Puente de Mando</h1>
+          <span class="tac-badge" id="topbar-identity">CORPORACIÓN KADEK · CÓNCLAVE DE PUERTA</span>
+          <span class="mode-badge" id="target-mode-badge">MESA COMPLETA</span>
+          <!-- Punto 1: Pill de Estado de Alerta Global -->
+          <button type="button" class="bridge-alert-pill is-nominal" id="bridge-alert-pill" title="Estado táctico global — Clic para ver Amenazas">● ESTADO NOMINAL</button>
+          <button type="button" class="diff-pill" id="btn-diff-pill" title="Detector de cambios en caché">📡 OK</button>
+        </div>
+
+        <div class="topbar-right">
+          <button type="button" class="hud-btn hud-btn-xs" id="btn-topbar-identity" title="Cambiar nombre de Organización, Mesa o Logo">✎ Org / Mesa</button>
+          <select id="sel-session-quick" class="hud-select" title="Cambiar canal/sesión activa" style="max-width:210px;"></select>
+          <button type="button" class="hud-btn hud-btn-xs hud-btn-primary" id="btn-new-session" title="Nueva sesión">+ Canal</button>
+          <button type="button" class="hud-btn hud-btn-xs" id="btn-compact-conv" title="Reiniciar memoria larga conservando resumen">🧹</button>
+          <div class="topbar-divider"></div>
+          <button type="button" class="hud-btn hud-btn-xs" id="btn-tts-pause" title="Pausar/Reanudar voz" disabled>⏸</button>
+          <button type="button" class="hud-btn hud-btn-xs" id="btn-tts-skip" title="Saltar consejero" disabled>⏭</button>
+          <button type="button" class="hud-btn hud-btn-xs hud-btn-warn" id="btn-tts-stop" title="Detener locución">⏹</button>
+          <button type="button" class="hud-btn hud-btn-xs hud-btn-danger" id="btn-exit-app" title="Cerrar aplicación">⏻</button>
+        </div>
+      </header>
+
+      <!-- Cinta reactiva de condición táctica (Standby / Sector Atacado / Código Rojo) -->
+      <div class="bridge-condition-strip" id="bridge-condition-strip" hidden>
+        <span id="bridge-condition-text">ESTADO NOMINAL</span>
+        <span id="bridge-condition-detail">MODO TÁCTICO</span>
+      </div>
+
+      <!-- Live Diff / Alert Banner -->
+      <div class="diff-banner" id="diff-banner" hidden>
+        <span class="diff-banner-tag mono" id="diff-banner-tag">📡 CAMBIOS</span>
+        <span class="diff-banner-text" id="diff-banner-text"></span>
+        <div class="diff-banner-actions">
+          <button type="button" class="hud-btn hud-btn-xs" id="btn-diff-snooze">🔕 Asumir 1h</button>
+          <button type="button" class="hud-btn hud-btn-xs" id="btn-diff-open">🔍 Detalle</button>
+          <button type="button" class="hud-btn hud-btn-xs" id="btn-diff-dismiss">✕</button>
+        </div>
+      </div>
+
+      <!-- CONTENEDOR DE LAS 6 VISTAS -->
+      <main class="stage">
+
+        <!-- VISTA 1: PUENTE DE MANDO (MESA + CHAT) -->
+        <section id="view-council" class="view-pane is-active">
+          <div class="council-dock" id="council-card">
+            <div class="council-dock-top">
+              <div class="dock-header">
+                <div style="display:flex;flex-direction:column;gap:2px;min-width:0;">
+                  <span class="dock-label"><span id="dock-council-title">CÓNCLAVE DE PUERTA</span> (<span id="council-active-count">0</span>/4)</span>
+                  <span id="lore-council-script" class="lore-script-row amber"></span>
+                </div>
+                <div class="inline-actions">
+                  <button type="button" class="hud-btn hud-btn-xs" id="btn-sidebar-all-council" hidden title="Volver a toda la mesa">↩ Todos</button>
+                  <button type="button" class="hud-btn hud-btn-xs" id="btn-manage-council" title="Gestionar consejeros">⚙</button>
+                  <button type="button" class="hud-btn hud-btn-xs hud-btn-primary" id="btn-add-advisor" title="Nuevo consejero">+</button>
+                </div>
+              </div>
+
+              <div class="council-status-bar compact">
+                <span class="status-badge" id="agent-state-badge">EN ESPERA</span>
+                <span class="officer-subtitle" id="officer-status-text">Consejo en espera</span>
+              </div>
+
+              <div class="council-grid" id="council-grid"></div>
+            </div>
+
+            <div class="quick-box">
+              <div class="dock-header" style="margin-bottom:4px;">
+                <span class="dock-label">DIRECTIVAS RÁPIDAS</span>
+                <span class="mono" style="font-size:10px;color:var(--text-muted);">FOW STRICT</span>
+              </div>
+              <div class="quick-prompts" id="quick-prompts"></div>
+            </div>
+          </div>
+
+          <div class="comms-main chat-col">
+            <div class="tactical-strip">
+              <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;">
+                <span class="mono" id="last-usage-label" style="font-size:11px;color:var(--text-dim);">Dossier compartido • Listo</span>
+                <button type="button" class="active-obj-pill" id="btn-active-objective-pill" hidden title="Abrir en Centro de Misiones"></button>
+              </div>
+              <div class="subrow-audio">
+                <label class="audio-mini-ctrl" title="Volumen">
+                  <span>🔊</span>
+                  <input type="range" id="rng-tts-vol" min="0.1" max="1" step="0.05" value="1" />
+                </label>
+                <label class="audio-mini-ctrl" title="Velocidad">
+                  <span>⏩</span>
+                  <input type="range" id="rng-tts-rate" min="0.8" max="1.35" step="0.05" value="1.05" />
+                  <span class="mono" id="lbl-hud-rate">1.05x</span>
+                </label>
+              </div>
+            </div>
+
+            <section class="chat-feed" id="chat-feed" aria-live="polite"></section>
+
+            <footer class="composer-wrap">
+              <div class="composer-bar-row">
+                <div class="composer-mode-toggles" style="margin-left:0;">
+                  <button type="button" class="reset-council-btn" id="btn-reset-council" hidden>↩ Toda la Mesa</button>
+                  <button type="button" class="delib-toggle" id="btn-delib-mode" aria-pressed="false" title="Deliberación interna entre consejeros antes de responderte">🧠 Deliberar</button>
+                  <button type="button" class="live-toggle" id="btn-live-mode" aria-pressed="false" title="Consulta en vivo por MCP">📡 En vivo: OFF</button>
+                  <button type="button" class="report-toggle" id="btn-report-mode" aria-pressed="false" title="Formato informe Markdown sin voz">📄 Informe</button>
+                </div>
+              </div>
+
+              <form class="composer-form" id="composer-form">
+                <textarea id="chat-input" class="composer-input" rows="2" placeholder="Dirige tu consulta al consejo (o usa @Nombre)... Enter para enviar"></textarea>
+                <div class="composer-actions">
+                  <button type="button" class="hud-btn" id="btn-stt" title="Dictar por micrófono" hidden>🎙</button>
+                  <button type="button" class="hud-btn hud-btn-warn" id="btn-stop-delib" hidden title="Cortar debate interno ahora">⏹ Cortar debate</button>
+                  <button type="button" class="hud-btn hud-btn-danger" id="btn-cancel" hidden>⏹ Interrumpir</button>
+                  <button type="submit" class="hud-btn hud-btn-primary" id="btn-send">Transmitir ➤</button>
+                </div>
+              </form>
+            </footer>
+          </div>
+        </section>
+
+        <!-- VISTA 2: MISIONES -->
+        <section id="view-missions" class="view-pane">
+          <section class="mission-control-view" id="mission-control-view" aria-label="Centro de Control de Misiones"></section>
+        </section>
+
+        <!-- VISTA 3: ACTIVOS (FLOTAS, NAVES, ESTACIONES, SECTORES, I+D) -->
+        <section id="view-assets" class="view-pane page-pad scroll-thin">
+          <div id="assets-stage" class="assets-stage"></div>
+        </section>
+
+        <!-- VISTA 4: SENSOR DE AMENAZAS / ALERTAS -->
+        <section id="view-alerts" class="view-pane page-pad scroll-thin">
+          <div id="alerts-stage" class="alerts-stage"></div>
+        </section>
+
+        <!-- VISTA 5: MESA INTERNA -->
+        <section id="view-delib" class="view-pane page-pad scroll-thin">
+          <div id="delib-stage" class="delib-stage"></div>
+        </section>
+
+        <!-- VISTA 6: VISUALIZADOR DE INFORMES -->
+        <section id="view-reports" class="view-pane page-pad scroll-thin">
+          <div id="reports-stage" class="reports-stage"></div>
+        </section>
+
+        <!-- VISTA 7: SISTEMA, MCP, VOZ, IDENTIDAD Y SESIONES -->
+        <section id="view-system" class="view-pane page-pad scroll-thin">
+          <div class="system-grid">
+            <!-- Identidad del Mando -->
+            <div class="tac-frame sys-block">
+              <div class="dock-header">
+                <span class="dock-label">IDENTIDAD DEL MANDO (ORG, MESA Y LOGO)</span>
+              </div>
+              <div class="field-row">
+                <label for="sys-org-input">Nombre de la Organización / Facción</label>
+                <input type="text" id="sys-org-input" class="hud-input" />
+              </div>
+              <div class="field-row">
+                <label for="sys-council-input">Nombre de la Mesa del Consejo</label>
+                <input type="text" id="sys-council-input" class="hud-input" />
+              </div>
+              <div class="logo-picker-row">
+                <div style="display:flex;align-items:center;gap:10px;">
+                  <div class="emblem-ring" id="sys-logo-preview-ring" style="cursor:default;">
+                    <img id="sys-logo-preview-img" alt="Logo" />
+                    <span class="mono" style="font-size:10px;color:var(--text-dim);">DEF</span>
+                  </div>
+                  <span style="font-size:12px;">Logo de facción (PNG/JPG/WebP/SVG)</span>
+                </div>
+                <div style="display:flex;gap:6px;">
+                  <button type="button" class="hud-btn hud-btn-xs" id="btn-sys-upload-logo">📤 Subir logo</button>
+                  <button type="button" class="hud-btn hud-btn-xs" id="btn-sys-reset-logo">↺ Defecto</button>
+                </div>
+              </div>
+              <div style="display:flex;justify-content:flex-end;">
+                <button type="button" class="hud-btn hud-btn-sm hud-btn-primary" id="btn-save-identity-sys">Guardar Identidad</button>
+              </div>
+            </div>
+
+            <!-- Puente X4 MCP -->
+            <div class="tac-frame sys-block">
+              <div class="dock-header">
+                <span class="dock-label">PUENTE X4 MCP</span>
+              </div>
+              <div class="telemetry-grid">
+                <div class="telemetry-item">
+                  <span class="telemetry-key">Servidor :8766</span>
+                  <span class="telemetry-val mono" id="val-mcp-server">—</span>
+                </div>
+                <div class="telemetry-item">
+                  <span class="telemetry-key">Juego X4 :8765</span>
+                  <span class="telemetry-val mono" id="val-x4-link">—</span>
+                </div>
+                <div class="telemetry-item">
+                  <span class="telemetry-key">Partida / Tick</span>
+                  <span class="telemetry-val mono" id="val-x4-tick">—</span>
+                </div>
+                <div class="telemetry-item">
+                  <span class="telemetry-key">Perfil de Alertas</span>
+                  <select id="sel-alert-profile" class="hud-select profile-select">
+                    <option value="flight">🛸 Vuelo</option>
+                    <option value="balanced">⚖ Equilibrado</option>
+                    <option value="management">📊 Gestión</option>
+                  </select>
+                </div>
+              </div>
+              <div class="btn-row">
+                <button type="button" class="hud-btn hud-btn-sm hud-btn-primary" id="btn-mcp-start">▶ Iniciar MCP</button>
+                <button type="button" class="hud-btn hud-btn-sm hud-btn-danger" id="btn-mcp-stop">⏹ Detener</button>
+                <button type="button" class="hud-btn hud-btn-sm" id="btn-mcp-refresh">🔄 Comprobar</button>
+                <button type="button" class="hud-btn hud-btn-sm" id="btn-mcp-logs">📜 Logs</button>
+              </div>
+              <label class="checkbox-row compact">
+                <input type="checkbox" id="chk-auto-mcp" checked />
+                <span>Auto-iniciar MCP al abrir la aplicación</span>
+              </label>
+            </div>
+
+            <!-- Sistema de Voz & GPU Guard -->
+            <div class="tac-frame sys-block">
+              <div class="dock-header">
+                <span class="dock-label">MOTOR DE VOZ Y GPU GUARD</span>
+              </div>
+              <div class="telemetry-grid">
+                <div class="telemetry-item">
+                  <span class="telemetry-key">VRAM X4 Libre</span>
+                  <span class="telemetry-val mono" id="val-gpu-vram">—</span>
+                </div>
+                <div class="telemetry-item">
+                  <span class="telemetry-key">Worker / Memoria</span>
+                  <span class="telemetry-val mono" id="val-tts-worker">0 MB</span>
+                </div>
+              </div>
+              <select id="sel-tts-engine" class="hud-select">
+                <option value="edge">☁ Edge Neural (ES España + DSP Alien, 0% GPU)</option>
+                <option value="kokoro">⚡ Kokoro Local (Offline RTX/CPU)</option>
+                <option value="local">🖥 Voz del sistema (SAPI)</option>
+              </select>
+              <div class="btn-row">
+                <button type="button" class="hud-btn hud-btn-sm hud-btn-warn" id="btn-tts-unload" disabled>🧹 Liberar Memoria Kokoro</button>
+                <button type="button" class="hud-btn hud-btn-sm hud-btn-primary" id="btn-settings">⚙ Ajustes LLM / Audio / Sistema</button>
+              </div>
+            </div>
+
+            <!-- Sesiones, Informes y Consejeros -->
+            <div class="tac-frame sys-block">
+              <div class="dock-header">
+                <span class="dock-label">CANALES, INFORMES Y CONSEJO</span>
+                <div class="inline-actions">
+                  <button type="button" class="hud-btn hud-btn-xs" id="btn-reports">📂 Informes</button>
+                  <button type="button" class="hud-btn hud-btn-xs" id="btn-link-conv">🔗 Vincular ID</button>
+                </div>
+              </div>
+              <div class="sessions-list" id="sessions-list"></div>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- Input oculto compartido para subir logo -->
+  <input type="file" id="org-logo-file" accept="image/*" hidden />
+
+  <!-- MODAL DE SUB-DIÁLOGOS (Consejeros, Logs, Informes, Identidad rápida) -->
+  <div class="modal-backdrop" id="modal-backdrop" hidden>
+    <div class="modal-card hud-panel" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="hud-panel-header">
+        <span class="hud-tag" id="modal-title">CONSOLA</span>
+        <button type="button" class="hud-btn hud-btn-xs" id="modal-close">✕</button>
+      </div>
+      <div class="modal-body" id="modal-body"></div>
+      <div class="modal-footer" id="modal-footer"></div>
+    </div>
+  </div>
+
+  <div class="toast-stack" id="toast-stack" aria-live="polite"></div>
+
+  <script src="/tactical.js"></script>
+  <script src="/fleet_planner.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

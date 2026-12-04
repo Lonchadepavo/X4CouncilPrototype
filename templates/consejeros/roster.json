@@ -1,0 +1,73 @@
+{
+  "max_active": 4,
+  "advisors": [
+    {
+      "id": "intel",
+      "name": "Oficial de Inteligencia",
+      "role": "Inteligencia Corporativa y Diplomacia",
+      "short_tag": "INTEL",
+      "color": "#38bdf8",
+      "avatar": "/assets/advisor-avatar.jpg",
+      "voice": "es-ES-XimenaNeural",
+      "local_speaker": "blend:if_sara=0.70,bf_emma=0.30",
+      "voice_filter": "none",
+      "rate": 1.05,
+      "pitch": 0.98,
+      "model": "",
+      "personality_file": "consejeros/intel.md",
+      "is_lead": true,
+      "active": true
+    },
+    {
+      "id": "war",
+      "name": "Comandante Táctico",
+      "role": "Guerra, Escoltas y Defensa Sectorial",
+      "short_tag": "GUERRA",
+      "color": "#f59e0b",
+      "avatar": "/assets/advisor-war.jpg",
+      "voice": "es-ES-AlvaroNeural",
+      "local_speaker": "blend:im_nicola=0.65,am_onyx=0.35",
+      "voice_filter": "split_gravel",
+      "rate": 1.05,
+      "pitch": 0.98,
+      "model": "",
+      "personality_file": "consejeros/guerra.md",
+      "is_lead": false,
+      "active": true
+    },
+    {
+      "id": "trade",
+      "name": "Director Comercial",
+      "role": "Comercio, Minería y Liquidez",
+      "short_tag": "COMERCIO",
+      "color": "#22c55e",
+      "avatar": "/assets/advisor-trade.jpg",
+      "voice": "es-ES-ElviraNeural",
+      "local_speaker": "blend:if_sara=0.65,af_nicole=0.35",
+      "voice_filter": "teladi_sibilant",
+      "rate": 1.05,
+      "pitch": 0.98,
+      "model": "",
+      "personality_file": "consejeros/comercio.md",
+      "is_lead": false,
+      "active": true
+    },
+    {
+      "id": "rd",
+      "name": "Ingeniero Jefe",
+      "role": "Estaciones, Logística e I+D",
+      "short_tag": "EXPANSIÓN",
+      "color": "#a78bfa",
+      "avatar": "/assets/advisor-rd.jpg",
+      "voice": "es-ES-AlvaroNeural",
+      "local_speaker": "blend:im_nicola=0.60,bm_george=0.40",
+      "voice_filter": "paranid_triad",
+      "rate": 1.05,
+      "pitch": 0.98,
+      "model": "",
+      "personality_file": "consejeros/expansion.md",
+      "is_lead": false,
+      "active": true
+    }
+  ]
+}

@@ -1,0 +1,73 @@
+{
+  "max_active": 4,
+  "advisors": [
+    {
+      "id": "swi_intel",
+      "name": "Estratega de Sector",
+      "role": "Inteligencia Naval y Diplomacia",
+      "short_tag": "INTEL",
+      "color": "#38bdf8",
+      "avatar": "/assets/swi-intel.jpg",
+      "voice": "es-ES-XimenaNeural",
+      "local_speaker": "bf_isabella",
+      "voice_filter": "none",
+      "rate": 1.08,
+      "pitch": 0.96,
+      "model": "",
+      "personality_file": "consejeros_swi/intel.md",
+      "is_lead": true,
+      "active": true
+    },
+    {
+      "id": "swi_war",
+      "name": "Jefe de Escolta",
+      "role": "Flotas, Cazas y Defensa",
+      "short_tag": "GUERRA",
+      "color": "#f59e0b",
+      "avatar": "/assets/swi-war.jpg",
+      "voice": "es-ES-AlvaroNeural",
+      "local_speaker": "blend:im_nicola=0.65,am_onyx=0.35",
+      "voice_filter": "split_gravel",
+      "rate": 1.03,
+      "pitch": 0.87,
+      "model": "",
+      "personality_file": "consejeros_swi/guerra.md",
+      "is_lead": false,
+      "active": true
+    },
+    {
+      "id": "swi_trade",
+      "name": "Broker Galáctico",
+      "role": "Comercio, Rutas y Liquidez",
+      "short_tag": "COMERCIO",
+      "color": "#22c55e",
+      "avatar": "/assets/swi-trade.jpg",
+      "voice": "es-ES-ElviraNeural",
+      "local_speaker": "blend:if_sara=0.65,af_nicole=0.35",
+      "voice_filter": "teladi_sibilant",
+      "rate": 1.13,
+      "pitch": 1.06,
+      "model": "",
+      "personality_file": "consejeros_swi/comercio.md",
+      "is_lead": false,
+      "active": true
+    },
+    {
+      "id": "swi_rd",
+      "name": "Arquitecto Naval",
+      "role": "Astilleros, Estaciones e I+D",
+      "short_tag": "ASTILLERO",
+      "color": "#ef4444",
+      "avatar": "/assets/swi-rd.jpg",
+      "voice": "es-ES-AlvaroNeural",
+      "local_speaker": "blend:im_nicola=0.60,am_echo=0.40",
+      "voice_filter": "droid_vocoder",
+      "rate": 0.98,
+      "pitch": 0.94,
+      "model": "",
+      "personality_file": "consejeros_swi/expansion.md",
+      "is_lead": false,
+      "active": true
+    }
+  ]
+}

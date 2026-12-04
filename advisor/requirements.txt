@@ -1,0 +1,20 @@
+# X4 Council Prototype - Python dependencies (CPU / standard runtime)
+# Installed automatically inside advisor/.venv by setup_env.py or "Setup & Run.bat"
+
+# Kokoro-82M local offline ONNX TTS
+kokoro-onnx>=0.6.0
+espeakng-loader>=0.2.4
+phonemizer>=3.4.0
+onnxruntime>=1.20.1
+
+# Cloud fallback voice engine (Microsoft Edge Neural)
+edge-tts>=7.3.1
+
+# Audio & Studio Alien Vocal DSP (Split, Teladi, Paranid, Boron, Droid)
+numpy>=2.0.0
+scipy>=1.14.0
+soundfile>=0.13.0
+psutil>=6.0.0
+
+# Optional offline microphone dictation (STT - Ctrl+Space)
+faster-whisper>=1.2.0

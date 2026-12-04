@@ -1,0 +1,65 @@
+name: Build Release Archive
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag_name:
+        description: "Release tag name (for manual runs)"
+        required: false
+        default: "v0.1.0-prototype"
+
+permissions:
+  contents: write
+
+jobs:
+  package-release:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Assemble clean release bundle
+        shell: pwsh
+        run: |
+          $tag = if ("${{ github.ref_name }}" -and "${{ github.ref_type }}" -eq "tag") {
+            "${{ github.ref_name }}"
+          } else {
+            "${{ inputs.tag_name }}"
+          }
+          $pkgName = "X4-Council-Prototype-$tag-win64"
+          $stage = Join-Path $env:RUNNER_TEMP $pkgName
+          New-Item -ItemType Directory -Force -Path $stage | Out-Null
+
+          Copy-Item ".agents" "$stage\.agents" -Recurse -Force
+          Copy-Item "templates" "$stage\templates" -Recurse -Force
+          Copy-Item "LICENSE", "README.md", "Setup & Run.bat", "X4 Council Prototype.bat" "$stage\" -Force
+
+          New-Item -ItemType Directory -Force -Path "$stage\advisor\data\kokoro", "$stage\advisor\voices_ref" | Out-Null
+          Copy-Item "advisor\*.py", "advisor\requirements*.txt", "advisor\config.example.json" "$stage\advisor\" -Force
+          Copy-Item "advisor\assets" "$stage\advisor\assets" -Recurse -Force
+          Copy-Item "advisor\ui" "$stage\advisor\ui" -Recurse -Force
+          Copy-Item "advisor\voices_ref\README.txt" "$stage\advisor\voices_ref\" -Force
+          "" | Set-Content "$stage\advisor\data\.gitkeep" -NoNewline
+          "" | Set-Content "$stage\advisor\data\kokoro\.gitkeep" -NoNewline
+
+          $zipPath = Join-Path $env:RUNNER_TEMP "$pkgName.zip"
+          Compress-Archive -Path "$stage\*" -DestinationPath $zipPath -Force
+          echo "ZIP_PATH=$zipPath" >> $env:GITHUB_ENV
+          echo "RELEASE_TAG=$tag" >> $env:GITHUB_ENV
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        if: startsWith(github.ref, 'refs/tags/v')
+        with:
+          files: ${{ env.ZIP_PATH }}
+          generate_release_notes: true
+          prerelease: true
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: X4-Council-Prototype-win64
+          path: ${{ env.ZIP_PATH }}
