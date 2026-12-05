@@ -7007,6 +7007,10 @@ def make_handler(ctx: AppContext):
                 self._send_json({**res, "alerts_state": astate, "presets": presets})
                 return
 
+            if path == "/favicon.ico":
+                self._serve_file(ASSETS_DIR, "app-icon.ico")
+                return
+
             if path.startswith("/assets/"):
                 rel_asset = path[len("/assets/"):].lstrip("/")
                 if rel_asset and ".." not in Path(rel_asset).parts and (CUSTOM_ASSETS_DIR / rel_asset).is_file():
