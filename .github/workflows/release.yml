@@ -34,16 +34,21 @@ jobs:
           New-Item -ItemType Directory -Force -Path $stage | Out-Null
 
           Copy-Item ".agents" "$stage\.agents" -Recurse -Force
-          Copy-Item "templates" "$stage\templates" -Recurse -Force
           Copy-Item "LICENSE", "README.md", "Setup & Run.bat", "X4 Council Prototype.bat" "$stage\" -Force
 
-          New-Item -ItemType Directory -Force -Path "$stage\advisor\data\kokoro", "$stage\advisor\voices_ref" | Out-Null
-          Copy-Item "advisor\*.py", "advisor\requirements*.txt", "advisor\config.example.json" "$stage\advisor\" -Force
-          Copy-Item "advisor\assets" "$stage\advisor\assets" -Recurse -Force
-          Copy-Item "advisor\ui" "$stage\advisor\ui" -Recurse -Force
-          Copy-Item "advisor\voices_ref\README.txt" "$stage\advisor\voices_ref\" -Force
-          "" | Set-Content "$stage\advisor\data\.gitkeep" -NoNewline
-          "" | Set-Content "$stage\advisor\data\kokoro\.gitkeep" -NoNewline
+          New-Item -ItemType Directory -Force -Path "$stage\code", "$stage\installer", "$stage\extensions", "$stage\data\state", "$stage\data\kokoro", "$stage\data\voices_ref" | Out-Null
+          Copy-Item "code\*.py" "$stage\code\" -Force
+          Copy-Item "code\assets" "$stage\code\assets" -Recurse -Force
+          Copy-Item "code\scripts" "$stage\code\scripts" -Recurse -Force
+          Copy-Item "code\templates" "$stage\code\templates" -Recurse -Force
+          Copy-Item "code\ui" "$stage\code\ui" -Recurse -Force
+          Copy-Item "installer\setup_env.py", "installer\requirements*.txt" "$stage\installer\" -Force
+          if (Test-Path "data\voices_ref\README.txt") {
+            Copy-Item "data\voices_ref\README.txt" "$stage\data\voices_ref\" -Force
+          }
+          "" | Set-Content "$stage\data\state\.gitkeep" -NoNewline
+          "" | Set-Content "$stage\data\kokoro\.gitkeep" -NoNewline
+          "" | Set-Content "$stage\extensions\.gitkeep" -NoNewline
 
           $zipPath = Join-Path $env:RUNNER_TEMP "$pkgName.zip"
           Compress-Archive -Path "$stage\*" -DestinationPath $zipPath -Force

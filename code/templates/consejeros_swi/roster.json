@@ -14,7 +14,7 @@
       "rate": 1.08,
       "pitch": 0.96,
       "model": "",
-      "personality_file": "consejeros_swi/intel.md",
+      "personality_file": "data/consejeros_swi/intel.md",
       "is_lead": true,
       "active": true
     },
@@ -31,7 +31,7 @@
       "rate": 1.03,
       "pitch": 0.87,
       "model": "",
-      "personality_file": "consejeros_swi/guerra.md",
+      "personality_file": "data/consejeros_swi/guerra.md",
       "is_lead": false,
       "active": true
     },
@@ -48,7 +48,7 @@
       "rate": 1.13,
       "pitch": 1.06,
       "model": "",
-      "personality_file": "consejeros_swi/comercio.md",
+      "personality_file": "data/consejeros_swi/comercio.md",
       "is_lead": false,
       "active": true
     },
@@ -65,7 +65,7 @@
       "rate": 0.98,
       "pitch": 0.94,
       "model": "",
-      "personality_file": "consejeros_swi/expansion.md",
+      "personality_file": "data/consejeros_swi/expansion.md",
       "is_lead": false,
       "active": true
     }

@@ -13,9 +13,10 @@ import threading
 import time
 import webbrowser
 
-ADVISOR_DIR = Path(__file__).resolve().parent
-if str(ADVISOR_DIR) not in sys.path:
-    sys.path.insert(0, str(ADVISOR_DIR))
+CODE_DIR = Path(__file__).resolve().parent
+ROOT_DIR = CODE_DIR.parent
+if str(CODE_DIR) not in sys.path:
+    sys.path.insert(0, str(CODE_DIR))
 
 from server import start_server  # noqa: E402
 
@@ -55,7 +56,7 @@ def main() -> None:
     browser = find_browser_exe()
     app_proc: subprocess.Popen | None = None
     if browser:
-        profile_dir = ADVISOR_DIR / "runtime" / "browser-profile"
+        profile_dir = ROOT_DIR / "data" / "runtime" / "browser-profile"
         profile_dir.mkdir(parents=True, exist_ok=True)
         cmd = [
             browser,
@@ -67,7 +68,7 @@ def main() -> None:
             "--disable-features=msEdgeSidebarV2",
             "--autoplay-policy=no-user-gesture-required",
         ]
-        app_proc = subprocess.Popen(cmd, cwd=str(ADVISOR_DIR))
+        app_proc = subprocess.Popen(cmd, cwd=str(CODE_DIR))
     else:
         webbrowser.open(url)
 

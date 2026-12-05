@@ -19,7 +19,7 @@ import traceback
 from typing import Any
 
 
-KOKORO_DIR = Path(__file__).resolve().parent / "data" / "kokoro"
+KOKORO_DIR = Path(__file__).resolve().parent.parent / "data" / "kokoro"
 
 LEGACY_XTTS_FALLBACK = {
     "Alma María": "blend:if_sara=0.70,bf_emma=0.30",

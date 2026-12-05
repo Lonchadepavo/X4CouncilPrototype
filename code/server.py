@@ -29,24 +29,29 @@ import urllib.parse
 import urllib.request
 import uuid
 
-ADVISOR_DIR = Path(__file__).resolve().parent
-WORKSPACE_DIR = ADVISOR_DIR.parent
-UI_DIR = ADVISOR_DIR / "ui"
-ASSETS_DIR = ADVISOR_DIR / "assets"
-DATA_DIR = ADVISOR_DIR / "data"
-TEMPLATES_DIR = WORKSPACE_DIR / "templates"
-COUNCIL_DIR = WORKSPACE_DIR / "consejeros"
+CODE_DIR = Path(__file__).resolve().parent
+ADVISOR_DIR = CODE_DIR
+WORKSPACE_DIR = CODE_DIR.parent
+DATA_ROOT = WORKSPACE_DIR / "data"
+EXTENSIONS_DIR = WORKSPACE_DIR / "extensions"
+INSTALLER_DIR = WORKSPACE_DIR / "installer"
+UI_DIR = CODE_DIR / "ui"
+ASSETS_DIR = CODE_DIR / "assets"
+DATA_DIR = DATA_ROOT / "state"
+TEMPLATES_DIR = CODE_DIR / "templates"
+COUNCIL_DIR = DATA_ROOT / "consejeros"
 CUSTOM_ASSETS_DIR = COUNCIL_DIR / "assets"
-REPORTS_DIR = WORKSPACE_DIR / "informes"
+REPORTS_DIR = DATA_ROOT / "informes"
 ROSTER_PATH = COUNCIL_DIR / "roster.json"
-CONFIG_PATH = ADVISOR_DIR / "config.json"
+CONFIG_PATH = DATA_ROOT / "config.json"
 SESSIONS_PATH = DATA_DIR / "sessions.json"
 VOICES_CACHE_PATH = DATA_DIR / "tts_voices_cache.json"
-LOCAL_TTS_WORKER = ADVISOR_DIR / "local_tts_worker.py"
+LOCAL_TTS_WORKER = CODE_DIR / "local_tts_worker.py"
+UNSTICK_CALL_SCRIPT = CODE_DIR / "scripts" / "unstick_x4_call.py"
 SNAPSHOT_PATH = DATA_DIR / "x4_snapshot.json"
 COMPACT_CONTEXT_THRESHOLD = 90000
 
-_VENV_SITE = ADVISOR_DIR / ".venv" / "Lib" / "site-packages"
+_VENV_SITE = INSTALLER_DIR / ".venv" / "Lib" / "site-packages"
 if _VENV_SITE.is_dir() and str(_VENV_SITE) not in sys.path:
     sys.path.insert(0, str(_VENV_SITE))
 
@@ -151,7 +156,7 @@ DEFAULT_ROSTER: dict[str, Any] = {
             "local_speaker": "blend:if_sara=0.70,bf_emma=0.30",
             "voice_filter": "none",
             "model": "",
-            "personality_file": "consejeros/intel.md",
+            "personality_file": "data/consejeros/intel.md",
             "is_lead": True,
             "active": True,
         },
@@ -166,7 +171,7 @@ DEFAULT_ROSTER: dict[str, Any] = {
             "local_speaker": "blend:im_nicola=0.65,am_onyx=0.35",
             "voice_filter": "split_gravel",
             "model": "",
-            "personality_file": "consejeros/guerra.md",
+            "personality_file": "data/consejeros/guerra.md",
             "is_lead": False,
             "active": True,
         },
@@ -181,7 +186,7 @@ DEFAULT_ROSTER: dict[str, Any] = {
             "local_speaker": "blend:if_sara=0.65,af_nicole=0.35",
             "voice_filter": "teladi_sibilant",
             "model": "",
-            "personality_file": "consejeros/comercio.md",
+            "personality_file": "data/consejeros/comercio.md",
             "is_lead": False,
             "active": True,
         },
@@ -196,7 +201,7 @@ DEFAULT_ROSTER: dict[str, Any] = {
             "local_speaker": "blend:im_nicola=0.60,bm_george=0.40",
             "voice_filter": "paranid_triad",
             "model": "",
-            "personality_file": "consejeros/expansion.md",
+            "personality_file": "data/consejeros/expansion.md",
             "is_lead": False,
             "active": True,
         },
@@ -219,7 +224,7 @@ SWI_DEFAULT_ROSTER: dict[str, Any] = {
             "rate": 1.08,
             "pitch": 0.96,
             "model": "",
-            "personality_file": "consejeros_swi/intel.md",
+            "personality_file": "data/consejeros_swi/intel.md",
             "is_lead": True,
             "active": True,
         },
@@ -236,7 +241,7 @@ SWI_DEFAULT_ROSTER: dict[str, Any] = {
             "rate": 1.03,
             "pitch": 0.87,
             "model": "",
-            "personality_file": "consejeros_swi/guerra.md",
+            "personality_file": "data/consejeros_swi/guerra.md",
             "is_lead": False,
             "active": True,
         },
@@ -253,7 +258,7 @@ SWI_DEFAULT_ROSTER: dict[str, Any] = {
             "rate": 1.13,
             "pitch": 1.06,
             "model": "",
-            "personality_file": "consejeros_swi/comercio.md",
+            "personality_file": "data/consejeros_swi/comercio.md",
             "is_lead": False,
             "active": True,
         },
@@ -270,7 +275,7 @@ SWI_DEFAULT_ROSTER: dict[str, Any] = {
             "rate": 0.98,
             "pitch": 0.94,
             "model": "",
-            "personality_file": "consejeros_swi/expansion.md",
+            "personality_file": "data/consejeros_swi/expansion.md",
             "is_lead": False,
             "active": True,
         },
@@ -281,7 +286,8 @@ UNIVERSE_PROFILES: dict[str, dict[str, Any]] = {
     "vanilla": {
         "id": "vanilla",
         "label": "X4: Foundations (Vanilla)",
-        "council_rel_dir": "consejeros",
+        "council_rel_dir": "data/consejeros",
+        "campaign_profile_rel": "data/consejeros/partida.md",
         "roster_path": ROSTER_PATH,
         "sessions_path": SESSIONS_PATH,
         "reports_dir": REPORTS_DIR,
@@ -291,10 +297,11 @@ UNIVERSE_PROFILES: dict[str, dict[str, Any]] = {
     "swi": {
         "id": "swi",
         "label": "Star Wars Interworlds (SWI)",
-        "council_rel_dir": "consejeros_swi",
-        "roster_path": WORKSPACE_DIR / "consejeros_swi" / "roster.json",
+        "council_rel_dir": "data/consejeros_swi",
+        "campaign_profile_rel": "data/consejeros_swi/partida.md",
+        "roster_path": DATA_ROOT / "consejeros_swi" / "roster.json",
         "sessions_path": DATA_DIR / "sessions_swi.json",
-        "reports_dir": WORKSPACE_DIR / "informes_swi",
+        "reports_dir": DATA_ROOT / "informes_swi",
         "default_title": "X4 Council Prototype // SWI",
         "default_roster": SWI_DEFAULT_ROSTER,
     },
@@ -391,6 +398,7 @@ def resolve_agy_path(cfg: dict[str, Any]) -> str:
 def resolve_mcp_script(cfg: dict[str, Any]) -> Path | None:
     candidates = [
         cfg.get("mcp_script_path", ""),
+        str(EXTENSIONS_DIR / "x4-mcp" / "scripts" / "run-server.ps1"),
         str(WORKSPACE_DIR / "x4-mcp" / "scripts" / "run-server.ps1"),
         str(WORKSPACE_DIR / "scripts" / "run-server.ps1"),
         str(WORKSPACE_DIR.parent / "x4-mcp" / "scripts" / "run-server.ps1"),
@@ -659,10 +667,11 @@ class RosterManager:
             self._load()
 
     def _ensure_seeded(self) -> None:
-        """Seeds local consejeros/ files from templates/ on first launch without touching existing user files."""
+        """Seeds local data/consejeros/ files from code/templates/ on first launch without touching existing user files."""
         if self.path.exists():
             return
-        tpl_dir = TEMPLATES_DIR / self.council_rel_dir
+        tpl_sub = self.council_rel_dir.removeprefix("data/").strip("/")
+        tpl_dir = TEMPLATES_DIR / tpl_sub
         if not tpl_dir.is_dir():
             return
         target_dir = self.path.parent
@@ -776,9 +785,14 @@ class RosterManager:
         return seats
 
     def _resolve_personality_path(self, rel_path: str) -> Path:
-        p = (WORKSPACE_DIR / rel_path).resolve()
+        raw = str(rel_path or "").strip()
+        p = (WORKSPACE_DIR / raw).resolve()
         if not str(p).startswith(str(WORKSPACE_DIR.resolve())):
             raise ValueError("Ruta de personalidad fuera del workspace.")
+        if not p.exists() and not raw.replace("\\", "/").startswith("data/"):
+            alt = (DATA_ROOT / raw).resolve()
+            if str(alt).startswith(str(DATA_ROOT.resolve())) and alt.exists():
+                return alt
         return p
 
     def read_personality(self, advisor_id: str) -> str:
@@ -1960,6 +1974,82 @@ class McpManager:
             return res if isinstance(res, dict) else None
         except Exception:
             return None
+
+    def run_unstick_call_script(self, timeout: float = 15.0) -> dict[str, Any]:
+        candidates = [
+            UNSTICK_CALL_SCRIPT,
+            Path.home() / "Desktop" / "X4 Company Manager" / "scripts" / "unstick_x4_call.py",
+        ]
+        script = next((p for p in candidates if p.is_file()), None)
+        if script is None:
+            return {"ok": False, "error": f"No se encontró el script unstick_x4_call.py ({UNSTICK_CALL_SCRIPT})."}
+
+        mcp_url = str(self.cfg.get("mcp_url", "http://127.0.0.1:8766/mcp"))
+        game_port = int(self.cfg.get("mcp_game_port", 8765))
+        cmd = [
+            sys.executable,
+            str(script),
+            "--json",
+            "--timeout",
+            str(max(4, int(timeout - 2))),
+            "--port",
+            str(game_port),
+            "--mcp-url",
+            mcp_url,
+        ]
+        self._append_log(f"[MCP] Ejecutando script de desbloqueo de llamadas: {script.name}")
+        try:
+            proc = subprocess.run(
+                cmd,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=timeout,
+                creationflags=CREATE_NO_WINDOW if sys.platform == "win32" else 0,
+                check=False,
+            )
+        except subprocess.TimeoutExpired:
+            msg = "Tiempo de espera agotado ejecutando unstick_x4_call.py (asegúrate de tener X4 en primer plano)."
+            self._append_log(f"[MCP] {msg}")
+            return {"ok": False, "error": msg}
+        except Exception as exc:
+            msg = f"Error lanzando unstick_x4_call.py: {exc}"
+            self._append_log(f"[MCP] {msg}")
+            return {"ok": False, "error": msg}
+
+        raw_out = (proc.stdout or "").strip()
+        raw_err = (proc.stderr or "").strip()
+        data: dict[str, Any] | None = None
+        if raw_out:
+            for line in reversed(raw_out.splitlines()):
+                line = line.strip()
+                if line.startswith("{"):
+                    try:
+                        parsed = json.loads(line)
+                        if isinstance(parsed, dict):
+                            data = parsed
+                            break
+                    except Exception:
+                        pass
+
+        if data is None:
+            msg = raw_err or raw_out or f"El script finalizó con código {proc.returncode} sin respuesta JSON."
+            self._append_log(f"[MCP] Desbloqueo fallido: {msg}")
+            return {"ok": False, "error": msg, "returncode": proc.returncode}
+
+        if data.get("ok"):
+            aborted = int(data.get("aborted_notifications") or 0)
+            cancelled = bool(data.get("cancelled_conversation"))
+            after = data.get("after") or {}
+            self._append_log(
+                f"[MCP] Desbloqueo completado ({data.get('mode', '?')}): "
+                f"{aborted} llamada(s) abortada(s), conversacion_cancelada={cancelled}, "
+                f"guardado_posible={after.get('save_possible')} ({after.get('save_reason')})."
+            )
+        else:
+            self._append_log(f"[MCP] Desbloqueo fallido: {data.get('error', 'Error desconocido')}")
+        return data
 
     def get_status(self, force_query: bool = True) -> dict[str, Any]:
         http_port = int(self.cfg.get("mcp_http_port", 8766))
@@ -4504,19 +4594,55 @@ class CouncilCoordinator:
             if lead is not None
             else "ÚNICAMENTE estrategia global, diplomacia, facciones y misiones (deja combate, comercio y estaciones a tus colegas; pon datos solo en ---DOSSIER---)."
         )
+        lead_speech = self._advisor_speech_rule(lead) if (lead is not None and not is_first_turn) else ""
         return (
             f"[Portavoz de Apertura de la Mesa: {tool_note}{style_note} y añade al final `---DOSSIER---` con datos factuales compactos para tus colegas.\n"
             f"Especialistas detrás de ti en esta consulta: {sp_desc}.\n"
             f"NO INVADAS SUS ÁREAS: {lead_scope}\n"
-            "PRESUPUESTO DE SEÑAL Y VISIÓN ESTRATÉGICA: Evita recitar contadores crudos del snapshot; prioriza 1–2 decisiones estratégicas reales de alto impacto, escenarios futuros y cómo encajan facciones, territorio y campaña a medio/largo plazo.\n"
+            f"{lead_speech}"
+            "PRESUPUESTO DE SEÑAL Y NATURALIDAD: Evita recitar contadores crudos y NO fuerces listas ni esquemas de '3 fases/etapas/puntos' si no se han pedido; prioriza la decisión o lectura clave de tu área con el estilo propio de tu perfil.\n"
             "CRITERIO REALISTA Y RESPETO: Sé honesto pero constructivo (sin adulación vacía ni oposiciones gratuitas). Si el Director da una justificación coherente o asume un coste/objetivo concreto, acepta su decisión y céntrate en viabilizarla; solo objeta si hay un error matemático claro o un riesgo grave no advertido.]\n"
         )
 
     def _get_provider(self) -> str:
         return str((self.cfg.get("llm") or {}).get("provider") or "openai_compat").strip().lower()
 
+    def _load_campaign_profile_block(self) -> tuple[str, str]:
+        """Loads per-universe campaign/player protocol (partida.md + active org identity)."""
+        univ = str(self.cfg.get("universe") or "vanilla").strip().lower()
+        spec = get_profile_spec(univ)
+        rel_path = str(spec.get("campaign_profile_rel") or f"{spec['council_rel_dir']}/partida.md")
+        org_map = self.cfg.get("org_identity") if isinstance(self.cfg.get("org_identity"), dict) else {}
+        org_entry = org_map.get(spec["id"]) if isinstance(org_map.get(spec["id"]), dict) else {}
+        org_name = str(org_entry.get("org_name") or "").strip()
+        council_name = str(org_entry.get("council_name") or "").strip()
+
+        profile_txt = ""
+        p = (WORKSPACE_DIR / rel_path).resolve()
+        if str(p).startswith(str(WORKSPACE_DIR.resolve())) and p.is_file():
+            try:
+                profile_txt = p.read_text(encoding="utf-8").strip()
+            except Exception:
+                profile_txt = ""
+
+        lines: list[str] = []
+        if org_name or council_name:
+            lines.append(
+                f"Identidad activa configurada en la app: Organización = {org_name or '(sin definir)'} | Mesa del Consejo = {council_name or '(sin definir)'}."
+            )
+        if profile_txt:
+            lines.append(profile_txt)
+        if not lines:
+            return "", rel_path
+        block = (
+            "[CONTEXTO DE PARTIDA Y PROTOCOLO CON EL JUGADOR — PREVALECE SOBRE NOMBRES DE COMPAÑÍA Y TRATAMIENTO]\n"
+            + "\n\n".join(lines)
+            + "\n\n"
+        )
+        return block, rel_path
+
     def _build_advisor_system_prompt(self, adv: dict[str, Any]) -> str:
-        """Builds full self-contained system prompt (skill + personality) for HTTP/CLI providers."""
+        """Builds full self-contained system prompt (skill + campaign protocol + personality) for HTTP/CLI providers."""
         skill_path = WORKSPACE_DIR / ".agents" / "skills" / "x4-intel-advisor" / "SKILL.md"
         skill_txt = ""
         if skill_path.is_file():
@@ -4528,6 +4654,10 @@ class CouncilCoordinator:
         pers_txt = ""
         if pers_rel:
             p = (WORKSPACE_DIR / pers_rel).resolve()
+            if not p.is_file() and not pers_rel.replace("\\", "/").startswith("data/"):
+                alt = (DATA_ROOT / pers_rel).resolve()
+                if str(alt).startswith(str(DATA_ROOT.resolve())) and alt.is_file():
+                    p = alt
             if str(p).startswith(str(WORKSPACE_DIR.resolve())) and p.is_file():
                 try:
                     pers_txt = p.read_text(encoding="utf-8")
@@ -4535,12 +4665,14 @@ class CouncilCoordinator:
                     pass
         scope_rule = self._seat_scope_rule(adv)
         speech_rule = self._advisor_speech_rule(adv)
+        campaign_profile_block, _ = self._load_campaign_profile_block()
         return (
             f"Eres {adv.get('name', 'Consejero')} ({adv.get('role', 'Asesor')}) en X4 Council Prototype.\n"
             f"PERÍMETRO ESTRICTO DE TU SILLÓN: {scope_rule}\n"
             f"{speech_rule}"
             "Opera SIEMPRE en modo SOLO LECTURA: usa exclusivamente los datos del snapshot/dossier adjuntos (no tienes acceso de escritura ni consola en el juego).\n\n"
             + (f"=== REGLAS OPERATIVAS ===\n{skill_txt.strip()}\n\n" if skill_txt.strip() else "")
+            + (f"=== CONTEXTO DE PARTIDA Y TRATO AL JUGADOR ===\n{campaign_profile_block.strip()}\n\n" if campaign_profile_block.strip() else "")
             + (f"=== TU PERFIL DE PERSONALIDAD ===\n{pers_txt.strip()}\n" if pers_txt.strip() else "")
         )
 
@@ -4553,7 +4685,7 @@ class CouncilCoordinator:
         telemetry_mode: str = "cache",
     ) -> str:
         provider = self._get_provider()
-        pfile = adv.get("personality_file", "consejeros/intel.md")
+        pfile = adv.get("personality_file", "data/consejeros/intel.md")
         scope_rule = self._seat_scope_rule(adv)
         speech_rule = self._advisor_speech_rule(adv)
         tts_rule = (
@@ -4568,16 +4700,17 @@ class CouncilCoordinator:
         )
         campaign_ctx = self.campaign.build_prompt_context() if self.campaign else ""
         fleet_plans_ctx = self.fleet_plans.build_prompt_context() if self.fleet_plans else ""
+        campaign_profile_block, campaign_profile_rel = self._load_campaign_profile_block()
         if provider == "antigravity_cli":
             role_line = (
                 f"[Directiva de rol: Activa la skill x4-intel-advisor (.agents/skills/x4-intel-advisor/SKILL.md), "
                 f"lee obligatoriamente tu archivo de personalidad \"{pfile}\" con read_file antes de responder, "
-                f"y opera {tts_rule}]\n"
+                f"respeta el protocolo de partida ({campaign_profile_rel}) adjunto abajo, y opera {tts_rule}]\n"
             )
         else:
             role_line = (
                 f"[Directiva de rol: Actúa fielmente como {adv.get('name', 'Consejero')} ({adv.get('role', 'Asesor')}) "
-                f"siguiendo tu perfil del sistema y opera {tts_rule}]\n"
+                f"siguiendo tu perfil del sistema y el protocolo de partida, y opera {tts_rule}]\n"
             )
         base = (
             role_line
@@ -4588,9 +4721,10 @@ class CouncilCoordinator:
             "Solo objeta con cifras si detectas un peligro grave no advertido o una contradicción financiera real.]\n"
             "[FILTRO ANTI-RUIDO Y VISIÓN ESTRATÉGICA: 1) Presunción de normalidad: dato ausente/no consultado != fallo o inactividad. "
             "2) Ignora pausas comerciales breves de cargueros y micro-variaciones; respeta ELEMENTOS SILENCIADOS. "
-            "3) Usa el snapshot como brújula factual (no inventes cifras propias no leídas), pero NO te quedes atrapado recitando inventarios o números de caché: piensa en grande y propón estrategias complejas, cadenas causales, maniobras diplomáticas/militares y planes por fases adaptados al horizonte del Director.]\n"
+            "3) Usa el snapshot como brújula factual (no inventes cifras propias no leídas), pero NO te quedes atrapado recitando inventarios ni caigas en el tic de trocear cada respuesta en '3 fases', '3 etapas' o '3 puntos' sin que se haya pedido: adopta estrictamente la estructura, nivel de detalle y uso (o rechazo) de listas propios de tu personalidad.]\n"
             "[POSTURA DE MESA]: Si el Director pide valorar una decisión, plan o propuesta (no una simple pregunta informativa/lore), añade en línea aparte al final (antes de `---DOSSIER---`) `[VOTO: A_FAVOR | RESERVA | EN_CONTRA - motivo concreto de 5-10 palabras sobre QUÉ apoyas o reservas]` (no se leerá en voz alta).\n"
             f"{universe_note}"
+            f"{campaign_profile_block}"
             f"{campaign_ctx}"
             f"{fleet_plans_ctx}"
         )
@@ -4625,7 +4759,7 @@ class CouncilCoordinator:
                 label = "TELEMETRÍA EN VIVO ACTUALIZADA" if telemetry_mode == "live" else "SNAPSHOT X4 EN CACHÉ"
                 return (
                     f"[{label} ({snapshot_id})]\n"
-                    "Contexto factual de partida (no inventes activos o cifras que lo contradigan, pero úsalo como base para pensar en estrategia global, planes por fases y sinergias más allá de enumerar datos crudos):\n"
+                    "Contexto factual de partida (no inventes activos o cifras que lo contradigan; úsalo como base para análisis estratégico y sinergias según tu estilo propio, sin forzar listas ni fases artificiales):\n"
                     f"{snapshot_text}\n\n",
                     snapshot_id,
                 )
@@ -5188,7 +5322,7 @@ class CouncilCoordinator:
                 f"Consulta del Director: {prompt_text}\n\n"
                 f"Colegas convocados en esta mesa: {sp_names}.\n"
                 "Instrucciones:\n"
-                "1. NO recites el inventario de la caché ni te quedes en cifras sueltas: plantea en 2-4 frases el dilema estratégico de fondo desde tu área, la proyección a medio/largo plazo y 2-3 opciones de gran calado para debatirlas con tus colegas.\n"
+                "1. NO recites el inventario de la caché ni te encorsetes en listas de 3 pasos: plantea en 2-4 frases el dilema estratégico de fondo desde tu área y la jugada o alternativa principal para debatirla con tus colegas.\n"
                 "2. Añade al final `CONVOCAR: <nombres/etiquetas separados por coma, o TODOS, o NINGUNO>` (convoca a tus colegas de esta mesa siempre que el tema cruce sus áreas).\n"
                 "3. Opcionalmente añade `---DOSSIER---` solo con los datos duros imprescindibles de contexto para tus colegas."
             )
@@ -5275,7 +5409,7 @@ class CouncilCoordinator:
                         sp_speech = self._advisor_speech_rule(sp) if sp_cid else ""
                         if round_num == 1:
                             round_inst = (
-                                "EVITA recitar cifras de la caché salvo una restricción decisiva. Piensa en grande desde tu especialidad (cadenas de producción, geopolítica de facciones, control de sectores, doctrinas combinadas de flota, planes por fases) y propón en 2-4 frases jugadas complejas, sinergias o alternativas audaces frente a lo planteado arriba. "
+                                "EVITA recitar cifras de la caché salvo una restricción decisiva y evita dividir en '3 fases/puntos' artificiales. Piensa con ambición desde tu especialidad (cadenas de producción, geopolítica de facciones, control de sectores, doctrinas de flota) y propón jugadas, sinergias o alternativas fieles a tu personalidad frente a lo planteado arriba. "
                                 "Si discrepas o detectas choque entre sillones (coste, escolta, producción, diplomacia), dilo claro con `[OBJECIÓN]` o `[INTERRUMPO A <Nombre>]`. "
                                 "Solo responde `[CONSENSO]` o `[PASO]` si tu área realmente no aporta dimensión estratégica."
                             )
@@ -5420,7 +5554,7 @@ class CouncilCoordinator:
         seen_ids: set[str] = set()
         recorded_entries: list[dict[str, Any]] = []
         final_style = (
-            "Responde en 1 párrafo conciso y directo al Director (sin abreviaturas para voz neuronal)."
+            "Responde de forma natural al Director respetando la extensión, el nivel de detalle y el estilo de exposición de tu personalidad (sin abreviaturas para voz neuronal)."
             if response_format != "report"
             else "Redacta tu apartado final en formato INFORME ESCRITO con tablas/listas limpias solo de tu especialidad."
         )
@@ -5457,7 +5591,7 @@ class CouncilCoordinator:
                 f"Consulta del Director: {prompt_text}\n\n"
                 f"[ACTA DE LA MESA INTERNA PRIVADA]:\n{private_minutes or '(Sin intervenciones previas; responde directamente según el snapshot.)'}\n\n"
                 + (f"[YA RESPONDIDO AL DIRECTOR EN ESTE TURNO]:\n{prior_public}\n\n" if prior_public else "")
-                + "INSTRUCCIÓN FINAL: Ahora hablas directamente al Director. Evita recitar inventario o números obvios del snapshot: entrega vuestra estrategia articulada, fases concretas de ejecución, alternativas o riesgos reales ya alineados en privado, sin repetir lo dicho por otro consejero y sin usar herramientas x4_*. "
+                + "INSTRUCCIÓN FINAL: Ahora hablas directamente al Director. Evita recitar inventario obvio y NO dividas tu respuesta en '3 fases/etapas/puntos' salvo que el Director lo haya pedido explícitamente: entrega vuestra conclusión, jugada concreta o riesgo real ya alineado en privado siguiendo fielmente la forma de organizar la información propia de tu personalidad, sin repetir lo dicho por otro consejero y sin usar herramientas x4_*. "
                 + ("Si tras la deliberación ves que otro consejero ya cubrió íntegramente el punto y tu sillón no aporta nada adicional al Director, responde únicamente `[PASO]`. " if adv["id"] != lead["id"] else "")
                 + final_style
             )
@@ -5643,7 +5777,7 @@ class CouncilCoordinator:
                     )
                     spoken_roster = ", ".join(it["advisor"]["name"] for it in interventions) or "ninguno"
                     style_rule = (
-                        "Sé natural, breve y directo (1 párrafo o 2-4 frases incisivas si solo replicas a un colega, sin relleno introductorio ni abreviaturas)."
+                        "Sé natural y fiel a la extensión, orden y formato propios de tu personalidad (sin relleno introductorio ni abreviaturas)."
                         if response_format != "report"
                         else "En formato INFORME ESCRITO aporta tablas, listas o comparativas NUEVAS de tu enfoque sin repetir las ya publicadas arriba."
                     )
@@ -5677,7 +5811,7 @@ class CouncilCoordinator:
                         "Si la consulta no afecta directamente a tu dominio exclusivo, o si lo relevante ya quedó dicho arriba, **RESPONDE ÚNICAMENTE `[PASO]`**.\n"
                         "3. RESPETA LAS DECISIONES JUSTIFICADAS: No cuestiones decisiones para las que el Director ya dio una justificación razonable o coste asumido. Acepta la premisa y aporta ayuda práctica, salvo error grave o peligro severo no advertido.\n"
                         "4. EXCEPCIÓN POR ERROR GRAVE: Solo si un colega arriba cometió un error verificable que contradice tus datos, inicia con `[INTERRUMPO A <Nombre>]` y corrige en 2 frases.\n"
-                        "5. VISIÓN ESTRATÉGICA: Usa el snapshot solo como contexto factual sin repetir inventarios crudos; prioriza estrategia compleja, planes por fases o alternativas reales de tu sillón (nunca reportes cargueros sueltos en espera comercial).\n"
+                        "5. VISIÓN ESTRATÉGICA Y NATURALIDAD: Usa el snapshot solo como contexto factual sin repetir inventarios crudos; evita dividir automáticamente en '3 fases', '3 etapas' o '3 puntos' si nadie los ha pedido y respeta estrictamente el estilo de exposición (directo, detallado o contenido) de tu personalidad (nunca reportes cargueros sueltos en espera comercial).\n"
                         f"6. {style_rule}"
                     )
                     sp_prompt = (
@@ -5981,7 +6115,7 @@ class VramGuardFallback(RuntimeError):
     """Raised when GPU VRAM is tight so /api/tts/speak falls back cleanly to Edge."""
 
 
-KOKORO_DIR = ADVISOR_DIR / "data" / "kokoro"
+KOKORO_DIR = DATA_ROOT / "kokoro"
 
 KOKORO_VOICE_PRESETS = [
     {"id": "blend:if_sara=0.70,bf_emma=0.30", "name": "Comandante Europea (Sara + Emma — perfil Inteligencia)", "group": "Español Neutro / Europeo"},
@@ -6251,7 +6385,7 @@ class LocalTtsManager:
                     return
 
             if not self.is_installed():
-                raise RuntimeError("Kokoro ONNX no está instalado o faltan modelos en advisor/data/kokoro/.")
+                raise RuntimeError("Kokoro ONNX no está instalado o faltan modelos en data/kokoro/.")
 
             tts_cfg = self.cfg.get("tts") or {}
             want_device = str(tts_cfg.get("local_device") or "auto").lower()
@@ -7312,6 +7446,10 @@ def make_handler(ctx: AppContext):
 
             if path == "/api/mcp/stop":
                 self._send_json(ctx.mcp.stop(include_external=True))
+                return
+
+            if path == "/api/mcp/unstick-call":
+                self._send_json(ctx.mcp.run_unstick_call_script())
                 return
 
             if path == "/api/snapshot/refresh":

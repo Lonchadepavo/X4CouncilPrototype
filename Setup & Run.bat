@@ -9,11 +9,11 @@ echo.
 
 where py >nul 2>nul
 if %errorlevel%==0 (
-    py -3 "%ROOT%advisor\setup_env.py" %*
+    py -3 "%ROOT%installer\setup_env.py" %*
 ) else (
     where python >nul 2>nul
     if %errorlevel%==0 (
-        python "%ROOT%advisor\setup_env.py" %*
+        python "%ROOT%installer\setup_env.py" %*
     ) else (
         echo [ERROR] No se encontro Python 3.11+ en PATH.
         echo Instala Python desde https://www.python.org/downloads/ marcando "Add Python to PATH".

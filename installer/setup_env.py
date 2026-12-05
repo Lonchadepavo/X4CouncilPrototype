@@ -17,15 +17,18 @@ import subprocess
 import sys
 import urllib.request
 
-ADVISOR_DIR = Path(__file__).resolve().parent
-ROOT_DIR = ADVISOR_DIR.parent
-VENV_DIR = ADVISOR_DIR / ".venv"
-KOKORO_DIR = ADVISOR_DIR / "data" / "kokoro"
-TEMPLATES_DIR = ROOT_DIR / "templates"
-REQ_FILE = ADVISOR_DIR / "requirements.txt"
-REQ_GPU_FILE = ADVISOR_DIR / "requirements-gpu.txt"
-CONFIG_PATH = ADVISOR_DIR / "config.json"
-CONFIG_EXAMPLE = ADVISOR_DIR / "config.example.json"
+INSTALLER_DIR = Path(__file__).resolve().parent
+ROOT_DIR = INSTALLER_DIR.parent
+CODE_DIR = ROOT_DIR / "code"
+DATA_ROOT = ROOT_DIR / "data"
+EXTENSIONS_DIR = ROOT_DIR / "extensions"
+VENV_DIR = INSTALLER_DIR / ".venv"
+KOKORO_DIR = DATA_ROOT / "kokoro"
+TEMPLATES_DIR = CODE_DIR / "templates"
+REQ_FILE = INSTALLER_DIR / "requirements.txt"
+REQ_GPU_FILE = INSTALLER_DIR / "requirements-gpu.txt"
+CONFIG_PATH = DATA_ROOT / "config.json"
+CONFIG_EXAMPLE = TEMPLATES_DIR / "config.example.json"
 
 KOKORO_RELEASE_BASE = "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0"
 KOKORO_FILES = (
@@ -113,33 +116,36 @@ def download_kokoro_models() -> bool:
 
 def seed_templates_and_config(kokoro_ready: bool) -> None:
     print("[4/5] Preparando configuración y plantillas de consejeros...", flush=True)
+    DATA_ROOT.mkdir(parents=True, exist_ok=True)
+    (DATA_ROOT / "state").mkdir(parents=True, exist_ok=True)
     if not CONFIG_PATH.exists():
         cfg = json.loads(CONFIG_EXAMPLE.read_text(encoding="utf-8")) if CONFIG_EXAMPLE.is_file() else {}
         if isinstance(cfg.get("tts"), dict):
             cfg["tts"]["engine"] = "kokoro" if kokoro_ready else "edge"
         CONFIG_PATH.write_text(json.dumps(cfg, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-        print(f"  ✓ Creado {CONFIG_PATH.name} (motor TTS inicial: {'kokoro' if kokoro_ready else 'edge'}).", flush=True)
+        print(f"  ✓ Creado data/{CONFIG_PATH.name} (motor TTS inicial: {'kokoro' if kokoro_ready else 'edge'}).", flush=True)
     else:
-        print("  ✓ config.json existente conservado.", flush=True)
+        print("  ✓ data/config.json existente conservado.", flush=True)
 
     for rel in ("consejeros", "consejeros_swi"):
         src_dir = TEMPLATES_DIR / rel
-        dst_dir = ROOT_DIR / rel
+        dst_dir = DATA_ROOT / rel
         if not src_dir.is_dir():
             continue
         dst_dir.mkdir(parents=True, exist_ok=True)
         roster_file = dst_dir / "roster.json"
         if roster_file.exists():
-            print(f"  ✓ {rel}/roster.json existente conservado.", flush=True)
+            print(f"  ✓ data/{rel}/roster.json existente conservado.", flush=True)
             continue
         for f in src_dir.iterdir():
             if f.is_file() and not (dst_dir / f.name).exists():
                 shutil.copy2(f, dst_dir / f.name)
-        print(f"  ✓ Plantillas iniciales copiadas en {rel}/.", flush=True)
+        print(f"  ✓ Plantillas iniciales copiadas en data/{rel}/.", flush=True)
 
 
 def check_or_install_x4_mcp(clone_if_missing: bool = False) -> bool:
     candidates = [
+        EXTENSIONS_DIR / "x4-mcp" / "scripts" / "run-server.ps1",
         ROOT_DIR / "x4-mcp" / "scripts" / "run-server.ps1",
         ROOT_DIR.parent / "x4-mcp" / "scripts" / "run-server.ps1",
         ROOT_DIR.parent / "x4-mcp" / "x4-mcp" / "scripts" / "run-server.ps1",
@@ -152,7 +158,8 @@ def check_or_install_x4_mcp(clone_if_missing: bool = False) -> bool:
     if not git_exe:
         print("  ⚠ Git no encontrado en PATH; no se puede clonar x4-mcp automáticamente.", flush=True)
         return False
-    target = ROOT_DIR / "x4-mcp"
+    EXTENSIONS_DIR.mkdir(parents=True, exist_ok=True)
+    target = EXTENSIONS_DIR / "x4-mcp"
     print(f"  ↓ Clonando x4-mcp oficial desde {X4_MCP_REPO}...", flush=True)
     try:
         _run([git_exe, "clone", X4_MCP_REPO, str(target)])
@@ -181,8 +188,8 @@ def print_manual_checks(x4_mcp_ok: bool) -> None:
     print(f"  {'✓' if browser else '⚠'} Navegador modo app (Edge/Chrome): {browser or 'se usará el navegador predeterminado'}")
     print(f"  {'✓' if x4_mcp_ok else '⚠'} Puente X4 MCP (arslanrakh/x4-mcp): {'detectado' if x4_mcp_ok else 'NO DETECTADO'}")
     if not x4_mcp_ok:
-        print(f"    -> Clónalo con: git clone {X4_MCP_REPO} \"{ROOT_DIR / 'x4-mcp'}\"")
-        print("    -> Luego ejecuta x4-mcp\\scripts\\install-extension.ps1 y desactiva Protected UI Mode en X4.")
+        print(f"    -> Clónalo con: git clone {X4_MCP_REPO} \"{EXTENSIONS_DIR / 'x4-mcp'}\"")
+        print("    -> Luego ejecuta extensions\\x4-mcp\\scripts\\install-extension.ps1 y desactiva Protected UI Mode en X4.")
 
 
 def main() -> int:

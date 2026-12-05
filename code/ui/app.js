@@ -153,8 +153,10 @@
     btnMcpStop: $("btn-mcp-stop"),
     btnMcpToggle: $("btn-mcp-toggle"),
     btnSnapshotRefresh: $("btn-snapshot-refresh"),
+    btnUnstickCall: $("btn-unstick-call"),
     btnMcpRefresh: $("btn-mcp-refresh"),
     btnMcpLogs: $("btn-mcp-logs"),
+    btnMcpUnstick: $("btn-mcp-unstick"),
     chkAutoMcp: $("chk-auto-mcp"),
     ttsLedDot: $("tts-led-dot"),
     ttsLedLabel: $("tts-led-label"),
@@ -6109,8 +6111,44 @@
     }
   }
 
+  async function unstickX4CallFromUi() {
+    if (els.btnUnstickCall) els.btnUnstickCall.disabled = true;
+    if (els.btnMcpUnstick) els.btnMcpUnstick.disabled = true;
+    toast("📞 Ejecutando desbloqueo de llamada en X4...");
+    try {
+      const res = await api("/api/mcp/unstick-call", { method: "POST", body: "{}" });
+      if (!res.ok) {
+        toast(res.error || "No se pudo desbloquear la llamada en X4.");
+        return;
+      }
+      const aborted = Number(res.aborted_notifications || 0);
+      const cancelled = Boolean(res.cancelled_conversation);
+      const after = res.after || {};
+      const saveOk = after.save_possible === true;
+      if (aborted > 0 || cancelled) {
+        playBridgeSfx("snap");
+        toast(
+          `📞 Desbloqueo (${res.mode || "ok"}): ${aborted} llamada(s) abortada(s)` +
+          `${cancelled ? ", conversación cancelada" : ""}. ` +
+          `${saveOk ? "Ya puedes guardar partida." : (after.save_text || "")}`
+        );
+      } else if (saveOk) {
+        toast("📞 Sin llamadas atascadas: el guardado ya está operativo.");
+      } else {
+        toast(`📞 Sin llamadas en cola, pero guardado bloqueado: ${after.save_text || after.save_reason || "desconocido"}`);
+      }
+    } catch (err) {
+      toast(err.message);
+    } finally {
+      if (els.btnUnstickCall) els.btnUnstickCall.disabled = false;
+      if (els.btnMcpUnstick) els.btnMcpUnstick.disabled = false;
+    }
+  }
+
   els.btnMcpStart.addEventListener("click", startMcpFromUi);
   els.btnMcpStop.addEventListener("click", stopMcpFromUi);
+  els.btnUnstickCall?.addEventListener("click", unstickX4CallFromUi);
+  els.btnMcpUnstick?.addEventListener("click", unstickX4CallFromUi);
   els.btnMcpToggle?.addEventListener("click", () => {
     if (state.mcp?.mcp_running) stopMcpFromUi();
     else startMcpFromUi();
@@ -6194,7 +6232,7 @@
       renderChat();
       renderSnapshotStatus(res.snapshot || { has_snapshot: false });
       renderSnapshotDiff(res.snapshot_diff || null);
-      renderOfficerState();
+      refreshOfficerState();
       toast(
         res.universe === "swi"
           ? "⚔ Star Wars Interworlds activado (caché de partida borrada)."

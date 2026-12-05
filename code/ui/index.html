@@ -136,6 +136,7 @@
             <div style="display:flex;align-items:center;gap:4px;">
               <button type="button" class="pill-toggle compact" id="btn-mcp-toggle" aria-pressed="false" title="Encender/Apagar servidor MCP de X4">🔌 OFF</button>
               <button type="button" class="hud-btn hud-btn-xs" id="btn-snapshot-refresh" title="Actualizar caché X4 ahora (0 tokens)">📸</button>
+              <button type="button" class="hud-btn hud-btn-xs" id="btn-unstick-call" title="Desbloquear llamada o escena atascada en X4">📞</button>
             </div>
           </div>
           <div class="mono" style="font-size:10px;color:var(--text-dim);" id="val-x4-snapshot">SIN CACHÉ</div>
@@ -389,6 +390,7 @@
                 <button type="button" class="hud-btn hud-btn-sm hud-btn-danger" id="btn-mcp-stop">⏹ Detener</button>
                 <button type="button" class="hud-btn hud-btn-sm" id="btn-mcp-refresh">🔄 Comprobar</button>
                 <button type="button" class="hud-btn hud-btn-sm" id="btn-mcp-logs">📜 Logs</button>
+                <button type="button" class="hud-btn hud-btn-sm hud-btn-warn" id="btn-mcp-unstick" title="Ejecuta el script para desatascar llamadas/cutscenes en X4 y rehabilitar el guardado">📞 Desbloquear llamada</button>
               </div>
               <label class="checkbox-row compact">
                 <input type="checkbox" id="chk-auto-mcp" checked />

@@ -36,23 +36,32 @@ Desde **`⚙ Ajustes → Proveedor IA y Modelo`** puedes elegir y probar cualqui
 
 ---
 
+## Estructura de Carpetas
+
+- **`code/`** — Código fuente de la aplicación (`server.py`, `launcher.py`, `ui/`, `assets/`, `scripts/` y `templates/`).
+- **`data/`** — Datos personales y persistentes (`config.json`, `state/`, `consejeros/`, `consejeros_swi/`, `informes/`, modelos `kokoro/`, `voices_ref/` y `runtime/`).
+- **`extensions/`** — Extensiones y puentes externos (como `extensions/x4-mcp/`).
+- **`installer/`** — Instalador automatizado (`setup_env.py`), `requirements*.txt` y entorno virtual `.venv/`.
+
+---
+
 ## Requisitos del Sistema
 
-### 1. Qué se instala AUTOMÁTICAMENTE (`Setup & Run.bat` / `advisor/setup_env.py`)
+### 1. Qué se instala AUTOMÁTICAMENTE (`Setup & Run.bat` / `installer/setup_env.py`)
 
 Al ejecutar **`Setup & Run.bat`** (o al abrir **`X4 Council Prototype.bat`** la primera vez), el instalador crea e instala automáticamente:
 
-- Entorno virtual aislado en `advisor/.venv`.
-- Dependencias Python definidas en [`advisor/requirements.txt`](advisor/requirements.txt):
+- Entorno virtual aislado en `installer/.venv`.
+- Dependencias Python definidas en [`installer/requirements.txt`](installer/requirements.txt):
   - `kokoro-onnx`, `espeakng-loader`, `phonemizer`, `onnxruntime` (motor de voz offline Kokoro).
   - `edge-tts` (voces Edge Neural).
   - `numpy`, `scipy`, `soundfile`, `psutil` (procesamiento DSP alienígena y monitorización RAM/VRAM).
   - `faster-whisper` (dictado offline por micrófono con `Ctrl+Espacio`).
-- Descarga automática de los pesos oficiales de **Kokoro v1.0** en `advisor/data/kokoro/` (~340 MB):
+- Descarga automática de los pesos oficiales de **Kokoro v1.0** en `data/kokoro/` (~340 MB):
   - `kokoro-v1.0.onnx` (~310 MB)
   - `voices-v1.0.bin` (~27 MB)
-- Copia inicial de [`advisor/config.example.json`](advisor/config.example.json) → `advisor/config.json` y de las **4 plantillas genéricas de consejeros** (`templates/` → `consejeros/` y `consejeros_swi/`), sin sobrescribir nunca tus archivos personales si ya existen.
-- *Opcional automático:* si ejecutas `py -3 advisor\setup_env.py --with-x4mcp` (con `git` instalado), clona automáticamente `arslanrakh/x4-mcp` en `./x4-mcp`.
+- Copia inicial de [`code/templates/config.example.json`](code/templates/config.example.json) → `data/config.json` y de las **plantillas genéricas de consejeros + `partida.md`** (`code/templates/` → `data/consejeros/` y `data/consejeros_swi/`), sin sobrescribir nunca tus archivos personales si ya existen.
+- *Opcional automático:* si ejecutas `py -3 installer\setup_env.py --with-x4mcp` (con `git` instalado), clona automáticamente `arslanrakh/x4-mcp` en `./extensions/x4-mcp`.
 
 ### 2. Requisitos MANUALES obligatorios (no se pueden instalar solos)
 
@@ -60,30 +69,30 @@ Debes instalar o configurar manualmente en tu equipo:
 
 1. **X4: Foundations 9.0 o superior** (Windows, o Wine/Proton en Linux/macOS según compatibilidad de `x4-mcp`).
 2. **Puente `x4-mcp` descargado y su extensión instalada en el juego:**
-   - Descarga/clona `https://github.com/arslanrakh/x4-mcp` dentro de una carpeta `x4-mcp` junto a `advisor/` (o en la carpeta padre).
-   - Instala su extensión dentro de la carpeta `extensions/` de X4 ejecutando `x4-mcp/scripts/install-extension.ps1`.
+   - Descarga/clona `https://github.com/arslanrakh/x4-mcp` dentro de `extensions/x4-mcp/`.
+   - Instala su extensión dentro de la carpeta `extensions/` de X4 ejecutando `extensions/x4-mcp/scripts/install-extension.ps1`.
 3. **Desactivar `Protected UI Mode` en X4 (OBLIGATORIO para que `x4-mcp` cargue su DLL):**
-   - Cierra el juego y añade `<protectedui>false</protectedui>` antes de `</root>` en tu `config.xml` de usuario de X4 (ver detalles y advertencias en `x4-mcp/README.md`).
+   - Cierra el juego y añade `<protectedui>false</protectedui>` antes de `</root>` en tu `config.xml` de usuario de X4 (ver detalles y advertencias en `extensions/x4-mcp/README.md`).
 4. **Al menos un motor/modelo IA configurado:**
    - **Local y gratuito (por defecto):** instala [Ollama](https://ollama.com/) o LM Studio y descarga un modelo (ej. `ollama pull llama3.1:8b` o `qwen2.5:14b`).
    - **O en la nube:** configura tu API Key (OpenAI, OpenRouter, DeepSeek, Groq, Anthropic o Gemini) en `⚙ Ajustes`, **o** usa opcionalmente `agy` si prefieres Antigravity CLI.
 5. **Python 3.11 o superior** instalado en Windows con la casilla **"Add Python to PATH"** marcada.
 6. **Microsoft Edge o Google Chrome** instalado (usado para abrir la interfaz en modo ventana de escritorio `--app=`).
 7. *(Solo para clonación/actualización cómoda)* **Git** instalado en PATH.
-8. *(Opcional GPU para Kokoro)* **Drivers NVIDIA + CUDA 12 / cuDNN 9** si ejecutas `py -3 advisor\setup_env.py --gpu` para síntesis de voz local por GPU.
+8. *(Opcional GPU para Kokoro)* **Drivers NVIDIA + CUDA 12 / cuDNN 9** si ejecutas `py -3 installer\setup_env.py --gpu` para síntesis de voz local por GPU.
 
 ---
 
 ## Instalación y Puesta en Marcha Rápida
 
 1. Descarga o clona este repositorio en una carpeta (por ejemplo `X4 Council Prototype`).
-2. Coloca dentro (o en la carpeta superior) [`arslanrakh/x4-mcp`](https://github.com/arslanrakh/x4-mcp) e instala su extensión en X4 con `Protected UI Mode` desactivado.
+2. Coloca dentro de `extensions/x4-mcp` [`arslanrakh/x4-mcp`](https://github.com/arslanrakh/x4-mcp) e instala su extensión en X4 con `Protected UI Mode` desactivado.
    ```powershell
    # Opcional si tienes git: el instalador también puede clonar x4-mcp
-   py -3 advisor\setup_env.py --with-x4mcp
+   py -3 installer\setup_env.py --with-x4mcp
    ```
 3. Si vas a usar IA local gratis con **Ollama**, asegúrate de tenerlo arrancado y con un modelo descargado (por ejemplo `ollama pull llama3.1:8b`), o bien cambia el proveedor/API Key desde `⚙ Ajustes` nada más abrir la app.
-4. Haz doble clic en **`Setup & Run.bat`** (la primera vez instala `.venv` y Kokoro; con `--skip-kokoro` puedes omitir los ~340 MB y usar **Edge Neural** o **SAPI**).
+4. Haz doble clic en **`Setup & Run.bat`** (la primera vez instala `installer/.venv` y Kokoro; con `--skip-kokoro` puedes omitir los ~340 MB y usar **Edge Neural** o **SAPI**).
 5. En usos posteriores, abre directamente **`X4 Council Prototype.bat`**.
 
 ---
@@ -99,7 +108,7 @@ Lee cuidadosamente antes de usar este prototipo:
 3. **Interacción con el servidor MCP (`SOLO LECTURA` por diseño):**
    Los consejeros operan en **solo lectura** sobre el snapshot de `x4-mcp`. Si habilitas opcionalmente `Antigravity CLI (agy)` con herramientas activas, revisa el uso de herramientas bajo tu criterio y haz copias de seguridad periódicas de tus partidas.
 4. **Privacidad de claves API y telemetría:**
-   - Si guardas una `api_key` desde `⚙ Ajustes`, se almacenará localmente en `advisor/config.json` (ignorado por Git). Si prefieres no guardarla en disco, utiliza variables de entorno (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, etc.) o usa modelos 100% locales con **Ollama / LM Studio**.
+   - Si guardas una `api_key` desde `⚙ Ajustes`, se almacenará localmente en `data/config.json` (ignorado por Git). Si prefieres no guardarla en disco, utiliza variables de entorno (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, etc.) o usa modelos 100% locales con **Ollama / LM Studio**.
    - Al usar APIs en la nube, el resumen de tu partida (`snapshot`) se envía al proveedor que hayas elegido.
 5. **Consumo de cuota/VRAM/RAM y bloqueos por Antivirus/Firewall:**
    - Consultar a la mesa completa puede invocar hasta 4 consejeros seguidos. Con APIs de pago esto consume tokens/créditos (se mitiga con caché compartida y silencio `[PASO]`).
@@ -112,11 +121,12 @@ Lee cuidadosamente antes de usar este prototipo:
 
 Este repositorio está diseñado para **no subir nunca tus datos personales, claves, partidas ni consejeros privados**:
 
-- En Git solo se incluyen las **4 plantillas genéricas** en `templates/consejeros/` (Vanilla) y `templates/consejeros_swi/` (SWI), con `"model": ""` para heredar automáticamente el modelo que configures en `⚙ Ajustes`:
+- En Git solo se incluyen las **plantillas genéricas** en `code/templates/consejeros/` (Vanilla) y `code/templates/consejeros_swi/` (SWI), con `"model": ""` para heredar automáticamente el modelo que configures en `⚙ Ajustes`:
   1. `intel.md` — Oficial de Inteligencia (`INTEL`)
   2. `guerra.md` — Comandante Táctico (`GUERRA`)
   3. `comercio.md` — Director Comercial (`COMERCIO`)
   4. `expansion.md` — Ingeniero Jefe (`EXPANSIÓN`)
-- [`.gitignore`](.gitignore) ignora automáticamente `/consejeros/`, `/consejeros_swi/`, `/PERSONALIDAD.md`, `/advisor/config.json`, `/advisor/data/*` (salvo `.gitkeep`), `*.onnx`/`*.bin`, `/advisor/runtime/`, `/advisor/voices_ref/*.wav`, `advisor/.venv/`, `/informes/`, `/informes_swi/` y `/x4-mcp/`.
-- **Actualizar sin perder tus consejeros:** en tu copia local puedes editar libremente `consejeros/` o `consejeros_swi/` y mantener tu `config.json`. Un `git pull` actualiza el código y `templates/` sin tocar tus archivos personales.
+  5. `partida.md` — Contexto de campaña, compañía y trato al jugador
+- [`.gitignore`](.gitignore) ignora automáticamente `/data/*` (salvo `.gitkeep` y `voices_ref/README.txt`), `/installer/.venv/` y `/extensions/*`.
+- **Actualizar sin perder tus consejeros:** en tu copia local puedes editar libremente `data/consejeros/`, `data/consejeros_swi/` y `data/config.json`. Un `git pull` actualiza `code/` e `installer/` sin tocar tus archivos personales.
 - **Publicar GitHub Releases:** al subir un tag `v*` (ej. `git tag v0.1.0-proto && git push origin v0.1.0-proto`), [`.github/workflows/release.yml`](.github/workflows/release.yml) genera automáticamente `X4-Council-Prototype-<tag>-win64.zip` limpio.

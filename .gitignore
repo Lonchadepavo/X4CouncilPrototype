@@ -1,5 +1,5 @@
 # Entornos Python y cachés de compilación
-advisor/.venv/
+installer/.venv/
 **/__pycache__/
 *.py[cod]
 *.tmp
@@ -7,27 +7,21 @@ advisor/.venv/
 *.log
 .env
 
-# Configuración local y datos personales de partida
-/advisor/config.json
-/advisor/data/*
-!/advisor/data/.gitkeep
-!/advisor/data/kokoro/
-/advisor/data/kokoro/*
-!/advisor/data/kokoro/.gitkeep
-/advisor/runtime/
-/advisor/voices_ref/*.wav
+# Datos personales de partida, configuración local, modelos y perfiles (en Git solo van code/templates/)
+/data/*
+!/data/state/
+/data/state/*
+!/data/state/.gitkeep
+!/data/kokoro/
+/data/kokoro/*
+!/data/kokoro/.gitkeep
+!/data/voices_ref/
+/data/voices_ref/*
+!/data/voices_ref/README.txt
 
-# Consejeros personalizados locales (en Git solo van /templates/)
-/consejeros/
-/consejeros_swi/
-/PERSONALIDAD.md
-
-# Informes generados de partidas
-/informes/
-/informes_swi/
-
-# Dependencia externa x4-mcp (clonar aparte o mediante setup_env.py --with-x4mcp)
-/x4-mcp/
+# Extensiones externas (clonar aparte o mediante installer/setup_env.py --with-x4mcp)
+/extensions/*
+!/extensions/.gitkeep
 
 # Archivos de sistema / IDE
 .DS_Store
