@@ -1125,8 +1125,10 @@ class RosterManager:
             if old_avatar:
                 self._cleanup_unused_avatar(old_avatar)
 
-        if rel_file.startswith(("consejeros/", "consejeros_swi/")):
+        if rel_file.startswith(("data/consejeros/", "data/consejeros_swi/", "consejeros/", "consejeros_swi/")):
             p = WORKSPACE_DIR / rel_file
+            if not p.is_file() and not rel_file.startswith("data/"):
+                p = DATA_ROOT / rel_file
             if p.is_file():
                 try:
                     p.unlink()
@@ -1950,8 +1952,9 @@ class McpManager:
                         content = res_obj.get("content") or []
                         if content and isinstance(content[0], dict) and "text" in content[0]:
                             txt = content[0]["text"]
+                            clean_txt = self._strip_mcp_banner(txt)
                             try:
-                                return json.loads(txt)
+                                return json.loads(clean_txt)
                             except Exception:
                                 return txt
                     return None
@@ -1968,6 +1971,56 @@ class McpManager:
                     return None
             return None
 
+    @staticmethod
+    def _strip_mcp_banner(txt: str) -> str:
+        s = str(txt or "").lstrip()
+        while s.startswith("[X4 MCP |"):
+            nl = s.find("\n")
+            if nl < 0:
+                return ""
+            s = s[nl + 1 :].lstrip()
+        return s
+
+    def exec_lua_json(self, lua_code: str, timeout: float = 15.0) -> Any:
+        """Executes Lua via x4_exec and transfers arbitrarily large JSON without hitting x4_exec's 60 KB stdout cap."""
+        DATA_DIR.mkdir(parents=True, exist_ok=True)
+        xfer_path = DATA_DIR / f".x4_xfer_{uuid.uuid4().hex[:10]}.json"
+        py_code = (
+            "import base64 as _b64, json as _json, pathlib as _pl, zlib as _zlib\n"
+            f"_res = x4.lua({json.dumps(lua_code)})\n"
+            "_raw = _json.dumps(_res, ensure_ascii=False, separators=(',', ':'))\n"
+            "if len(_raw) <= 45000:\n"
+            "    print(_raw)\n"
+            "else:\n"
+            f"    _tp = _pl.Path({json.dumps(str(xfer_path))})\n"
+            "    try:\n"
+            "        _tp.parent.mkdir(parents=True, exist_ok=True)\n"
+            "        _tp.write_text(_raw, encoding='utf-8')\n"
+            "        print(_json.dumps({'__x4_xfer__': str(_tp)}, ensure_ascii=False))\n"
+            "    except Exception:\n"
+            "        _z = _b64.b64encode(_zlib.compress(_raw.encode('utf-8'), 6)).decode('ascii')\n"
+            "        print(_json.dumps({'__x4_zb64__': _z}, ensure_ascii=False))\n"
+        )
+        try:
+            res = self.call_tool("x4_exec", {"code": py_code}, timeout=timeout)
+            if isinstance(res, dict):
+                if isinstance(res.get("__x4_xfer__"), str):
+                    p = Path(res["__x4_xfer__"])
+                    if p.is_file():
+                        return json.loads(p.read_text(encoding="utf-8"))
+                if isinstance(res.get("__x4_zb64__"), str):
+                    import zlib
+
+                    blob = zlib.decompress(base64.b64decode(res["__x4_zb64__"]))
+                    return json.loads(blob.decode("utf-8"))
+            return res
+        finally:
+            try:
+                if xfer_path.exists():
+                    xfer_path.unlink()
+            except Exception:
+                pass
+
     def _query_x4_status_tool(self) -> dict[str, Any] | None:
         try:
             res = self.call_tool("x4_status", {}, timeout=2.5)
@@ -1978,7 +2031,6 @@ class McpManager:
     def run_unstick_call_script(self, timeout: float = 15.0) -> dict[str, Any]:
         candidates = [
             UNSTICK_CALL_SCRIPT,
-            Path.home() / "Desktop" / "X4 Company Manager" / "scripts" / "unstick_x4_call.py",
         ]
         script = next((p for p in candidates if p.is_file()), None)
         if script is None:
@@ -2689,6 +2741,10 @@ end)
 
 local known_sectors = X4MCP_Json.array({})
 pcall(function()
+    local function clean_str(s)
+        if not s then return "" end
+        return tostring(s):gsub("^\027M", ""):gsub("\027X$", "")
+    end
     local ships_by_sec, st_by_sec, atk_by_sec = {}, {}, {}
     for _, sh in ipairs(ships or {}) do
         if sh.sectorid then
@@ -2715,12 +2771,12 @@ pcall(function()
                 if sid and not seen_ks[sid] then
                     seen_ks[sid] = true
                     local sd = helpers.comp_data(sec, {"name", "owner"})
-                    local sname = tostring(sd.name or ""):gsub("^\027M", ""):gsub("\027X$", "")
+                    local sname = clean_str(sd.name)
                     if sname ~= "" then
                         local ow = tostring(sd.owner or "ownerless")
                         local finfo = sec_fac_cache[ow]
                         if not finfo then
-                            local f_name = ow == "ownerless" and "Sin dueño" or ow
+                            local f_name = ow == "ownerless" and "ownerless" or ow
                             local f_col = nil
                             local is_h, rel = false, nil
                             if ow ~= "ownerless" and ow ~= "" then
@@ -3446,11 +3502,7 @@ class SnapshotManager:
                 "catalog": cached,
             }
         try:
-            py_code = (
-                "import json\n"
-                f"print(json.dumps(x4.lua({json.dumps(KNOWN_CATALOG_LUA)}), ensure_ascii=False))"
-            )
-            cat = self.mcp.call_tool("x4_exec", {"code": py_code}, timeout=timeout)
+            cat = self.mcp.exec_lua_json(KNOWN_CATALOG_LUA, timeout=max(timeout, 15.0))
             if isinstance(cat, dict) and isinstance(cat.get("sectors"), list):
                 if self.alert_store:
                     cat = self.alert_store.update_catalog(cat)
@@ -3500,11 +3552,7 @@ class SnapshotManager:
                 + "\nreturn { ships = ships, stations = stations, observed_ships = observed_ships }\n"
             )
         try:
-            py_code = (
-                "import json\n"
-                f"print(json.dumps(x4.lua({json.dumps(lua_chunk)}), ensure_ascii=False, separators=(',', ':')))"
-            )
-            res = self.mcp.call_tool("x4_exec", {"code": py_code}, timeout=timeout)
+            res = self.mcp.exec_lua_json(lua_chunk, timeout=max(timeout, 12.0))
             if not isinstance(res, dict):
                 return None
             if player_raw is not None:
@@ -3517,7 +3565,7 @@ class SnapshotManager:
         except Exception:
             return None
 
-    def refresh(self, timeout: float = 10.0) -> dict[str, Any]:
+    def refresh(self, timeout: float = 15.0) -> dict[str, Any]:
         st = self.mcp.get_status(force_query=True)
         if not st.get("mcp_running") or not st.get("connected") or not st.get("savegame_loaded"):
             return {
@@ -3527,11 +3575,7 @@ class SnapshotManager:
             }
 
         try:
-            py_code = (
-                "import json\n"
-                f"print(json.dumps(x4.lua({json.dumps(SNAPSHOT_LUA)}), ensure_ascii=False, separators=(',', ':')))"
-            )
-            raw = self.mcp.call_tool("x4_exec", {"code": py_code}, timeout=timeout)
+            raw = self.mcp.exec_lua_json(SNAPSHOT_LUA, timeout=timeout)
         except Exception as exc:
             return {
                 "ok": False,
@@ -3540,12 +3584,27 @@ class SnapshotManager:
             }
 
         if not isinstance(raw, dict):
-            detail = f" ({str(raw)[:160]})" if raw else ""
+            raw_txt = str(raw or "")
+            raw_low = raw_txt.lower()
+            if "not ticking" in raw_low or "gamenotconnected" in raw_low or (not st.get("ticking")):
+                return {
+                    "ok": False,
+                    "error": "X4 está en segundo plano sin renderizar ticks. Pon la ventana de X4 en primer plano un instante y reintenta.",
+                    "snapshot": self.get_meta(),
+                }
+            detail = f" ({raw_txt[:160]})" if raw_txt else ""
             return {
                 "ok": False,
                 "error": f"Respuesta inesperada de x4_exec al capturar snapshot{detail}.",
                 "snapshot": self.get_meta(),
             }
+
+        # Normalize ownerless sector display name in UTF-8 cleanly on Python side
+        for sec in raw.get("known_sectors") or []:
+            if isinstance(sec, dict):
+                ow = str(sec.get("owner") or "ownerless").lower()
+                if ow == "ownerless" or str(sec.get("owner_name") or "").lower() in ("ownerless", "sin due?o"):
+                    sec["owner_name"] = "Sin dueño"
 
         # Run lightweight pre-filtered sector watch scan cleanly alongside empire snapshot
         active_rules = (
@@ -6719,7 +6778,9 @@ class AppContext:
             if st.get("connected") and st.get("savegame_loaded"):
                 now_t = time.time()
                 if not self.snapshots.has_snapshot():
-                    self.snapshots.refresh()
+                    snap_res = self.snapshots.refresh()
+                    if not snap_res.get("ok"):
+                        self.mcp._append_log(f"[SNAPSHOT] {snap_res.get('error', 'Error capturando snapshot')}")
                     last_passive_snap = now_t
                 elif (
                     self.cfg.get("passive_alerts", True)
@@ -6728,7 +6789,9 @@ class AppContext:
                     and (now_t - last_passive_snap) >= 20.0
                 ):
                     last_passive_snap = now_t
-                    self.snapshots.refresh()
+                    snap_res = self.snapshots.refresh()
+                    if not snap_res.get("ok"):
+                        self.mcp._append_log(f"[SNAPSHOT] {snap_res.get('error', 'Error actualizando snapshot')}")
             tst = self.local_tts.get_status()
             tsig = (
                 tst.get("loaded"),

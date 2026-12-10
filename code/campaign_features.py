@@ -1906,6 +1906,17 @@ def _default_seat_ids(universe: str = "vanilla", seat_ids: dict[str, str] | None
     return "war", "trade", "rd", "intel"
 
 
+def _entity_key(obj: dict[str, Any] | None) -> str:
+    """Stable ship/station identity key across savegame reloads (X4 reassigns runtime UniverseIDs on load, but preserves idcode)."""
+    if not isinstance(obj, dict):
+        return ""
+    code = str(obj.get("idcode") or "").strip().upper()
+    if code:
+        return f"code:{code}"
+    eid = str(obj.get("id") or "").strip()
+    return f"id:{eid}" if eid else ""
+
+
 class SignalStateTracker:
     """Stateful noise-filter: deadbands, hysteresis/cooldown, player-ship isolation, temporal debounce & systemic logistics checks."""
 
@@ -1938,15 +1949,20 @@ class SignalStateTracker:
         stall_sec = max(60.0, float(stall_minutes) * 60.0)
         with self._lock:
             stalled_ids: dict[str, float] = {}
+            stalled_count = 0
             total_log = len(self.logistics_progress)
             for sid, rec in self.logistics_progress.items():
                 dur = ts - float(rec.get("since") or ts)
                 if dur >= stall_sec:
+                    stalled_count += 1
                     stalled_ids[sid] = dur
+                    curr_id = str((rec.get("ship") or {}).get("id") or "").strip()
+                    if curr_id:
+                        stalled_ids[curr_id] = dur
             return {
                 "total_logistics": total_log,
                 "stalled_ids": stalled_ids,
-                "stalled_count": len(stalled_ids),
+                "stalled_count": stalled_count,
             }
 
     @staticmethod
@@ -1992,21 +2008,21 @@ class SignalStateTracker:
         ts = time.time() if now is None else float(now)
         eff = self._effective_thresholds(sys_cfg)
         profile = eff["profile"]
-        pship_id = str(((curr_raw.get("player") or {}).get("ship") or {}).get("id") or "")
+        pship_id = _entity_key((curr_raw.get("player") or {}).get("ship"))
         supp_sec = suppressed_sectors or set()
 
         war_id, trade_id, rd_id, _ = _default_seat_ids(universe, seat_ids)
         war_split = bool((seat_ids or {}).get("war_split_speech"))
 
         prev_ships = {
-            str(s.get("id")): s
+            _entity_key(s): s
             for s in ((prev_raw or {}).get("ships") or [])
-            if isinstance(s, dict) and s.get("id")
+            if _entity_key(s)
         }
         curr_ships = {
-            str(s.get("id")): s
+            _entity_key(s): s
             for s in (curr_raw.get("ships") or [])
-            if isinstance(s, dict) and s.get("id")
+            if _entity_key(s)
         }
 
         def _snoozed_ship(sh: dict[str, Any], topic: str = "") -> bool:
@@ -2312,16 +2328,17 @@ class SignalStateTracker:
                 if cid and is_logistics_ship(sh):
                     by_commander.setdefault(cid, []).append(sh)
 
-            stalled_set = {str(sh.get("id") or "") for sh, _ in log_stalled}
+            stalled_set = {_entity_key(sh) for sh, _ in log_stalled}
             for st in curr_raw.get("stations") or []:
                 if not isinstance(st, dict) or not st.get("id"):
                     continue
                 stid = str(st["id"])
+                st_key = _entity_key(st) or stid
                 stname = str(st.get("name") or stid)
                 subs = by_commander.get(stid) or []
                 snoozed_st = alert_store.is_snoozed(station_id=stid, station_name=stname, topic="logistics", now=ts) if alert_store else False
-                if len(subs) >= 2 and all(str(s.get("id") or "") in stalled_set for s in subs):
-                    st_rec = self.station_stall_state.setdefault(stid, {"armed": True, "last_ts": 0.0})
+                if len(subs) >= 2 and all(_entity_key(s) in stalled_set for s in subs):
+                    st_rec = self.station_stall_state.setdefault(st_key, {"armed": True, "last_ts": 0.0})
                     if (
                         sys_cfg.get("logistics_systemic_alerts", True)
                         and profile != "flight"
@@ -2348,8 +2365,8 @@ class SignalStateTracker:
                             "message": smsg,
                         })
                 else:
-                    if stid in self.station_stall_state:
-                        self.station_stall_state[stid]["armed"] = True
+                    if st_key in self.station_stall_state:
+                        self.station_stall_state[st_key]["armed"] = True
 
         return {
             "alerts": alerts,
@@ -2734,20 +2751,20 @@ class BattleAlertTracker:
         hull_crit_thr = float(sys_cfg.get("hull_critical_threshold") or 40)
         shield_deadband = max(0.0, float(sys_cfg.get("shield_deadband_pct") if sys_cfg.get("shield_deadband_pct") is not None else 20))
         player_ship_mode = str(sys_cfg.get("player_ship_mode") or "critical_only").lower()
-        pship_id = str(((curr_raw.get("player") or {}).get("ship") or {}).get("id") or "")
+        pship_id = _entity_key((curr_raw.get("player") or {}).get("ship"))
 
         war_id, trade_id, _, _ = _default_seat_ids(universe, seat_ids)
         war_split = bool((seat_ids or {}).get("war_split_speech"))
 
         prev_ships = {
-            str(s.get("id")): s
+            _entity_key(s): s
             for s in ((prev_raw or {}).get("ships") or [])
-            if isinstance(s, dict) and s.get("id")
+            if _entity_key(s)
         }
         curr_ships = {
-            str(s.get("id")): s
+            _entity_key(s): s
             for s in (curr_raw.get("ships") or [])
-            if isinstance(s, dict) and s.get("id")
+            if _entity_key(s)
         }
         lost_ships = [prev_ships[sid] for sid in prev_ships if sid not in curr_ships]
 
@@ -2793,7 +2810,7 @@ class BattleAlertTracker:
                 is_cargo_demand = kind == "piracy" or any(
                     kw in ilow for kw in ("pirat", "harass", "acoso", "drop", "suelta", "soltar", "carga")
                 )
-                if matched_ship and pship_id and str(matched_ship.get("id") or "") == pship_id and player_ship_mode == "silent":
+                if matched_ship and pship_id and _entity_key(matched_ship) == pship_id and player_ship_mode == "silent":
                     continue
                 if is_cargo_demand and alert_store and alert_store.is_snoozed(
                     ship_id=str((matched_ship or {}).get("id") or ""),
@@ -2835,8 +2852,8 @@ class BattleAlertTracker:
                                 "message": msg,
                             })
                         summary_lines.append(msg)
-                    if matched_ship and matched_ship.get("id"):
-                        battle["ships"][str(matched_ship["id"])] = str(matched_ship.get("name") or "?")
+                    if matched_ship and _entity_key(matched_ship):
+                        battle["ships"][_entity_key(matched_ship)] = str(matched_ship.get("name") or "?")
                     if ifac and ifac not in battle["attackers"]:
                         battle["attackers"].append(ifac)
                     battle["calm_polls"] = 0
@@ -2968,7 +2985,7 @@ class BattleAlertTracker:
 
                 any_pirate = False
                 for sh, atime, att_desc, is_pir in hits:
-                    sid = str(sh.get("id") or "")
+                    sid = _entity_key(sh)
                     battle["ships"][sid] = str(sh.get("name") or "?")
                     if atime > 0:
                         battle["last_hit_ts"][sid] = max(battle["last_hit_ts"].get(sid, 0.0), atime)
@@ -3015,7 +3032,7 @@ class BattleAlertTracker:
 
             # 3) Track ships lost inside active battles
             for lsh in lost_ships:
-                lsid = str(lsh.get("id") or "")
+                lsid = _entity_key(lsh)
                 lskey, _ = self._sector_key(lsh.get("sector"), lsh.get("sectorid"))
                 battle = self.active_battles.get(lskey)
                 if battle is None:
@@ -3152,8 +3169,8 @@ def compute_snapshot_diff(
     # Economic deadband: ignore micro-fluctuations under max(200k, % of treasury)
     money_min_noise = max(200_000, int(round(max(prev_money, curr_money, 1) * (money_pct / 100.0))))
 
-    prev_ships = {str(s.get("id")): s for s in (prev_raw.get("ships") or []) if s.get("id")}
-    curr_ships = {str(s.get("id")): s for s in (curr_raw.get("ships") or []) if s.get("id")}
+    prev_ships = {_entity_key(s): s for s in (prev_raw.get("ships") or []) if _entity_key(s)}
+    curr_ships = {_entity_key(s): s for s in (curr_raw.get("ships") or []) if _entity_key(s)}
 
     lost_ships = [prev_ships[sid] for sid in prev_ships if sid not in curr_ships]
     added_ships = [curr_ships[sid] for sid in curr_ships if sid not in prev_ships]
@@ -3170,8 +3187,8 @@ def compute_snapshot_diff(
         seat_ids=seat_ids,
     )
 
-    prev_st = {str(st.get("id")): st for st in (prev_raw.get("stations") or []) if st.get("id")}
-    curr_st = {str(st.get("id")): st for st in (curr_raw.get("stations") or []) if st.get("id")}
+    prev_st = {_entity_key(st): st for st in (prev_raw.get("stations") or []) if _entity_key(st)}
+    curr_st = {_entity_key(st): st for st in (curr_raw.get("stations") or []) if _entity_key(st)}
     added_stations = [curr_st[sid] for sid in curr_st if sid not in prev_st]
 
     completed_research: list[str] = []
@@ -3195,7 +3212,7 @@ def compute_snapshot_diff(
     untracked_lost = [
         s
         for s in lost_ships
-        if str(s.get("id") or "") not in tracked_lost_ids
+        if _entity_key(s) not in tracked_lost_ids
         and not (
             alert_store
             and alert_store.is_snoozed(
