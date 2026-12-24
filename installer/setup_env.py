@@ -49,10 +49,61 @@ def _run(cmd: list[str], cwd: Path | None = None) -> None:
     subprocess.run(cmd, cwd=str(cwd) if cwd else None, check=True)
 
 
+MIN_PYTHON = (3, 11)
+MAX_PYTHON_EXCLUSIVE = (3, 14)
+
+
+def _is_supported_version(ver: tuple[int, int]) -> bool:
+    return MIN_PYTHON <= ver < MAX_PYTHON_EXCLUSIVE
+
+
+def _probe_python_version(py_exe: Path) -> tuple[int, int] | None:
+    try:
+        out = subprocess.check_output(
+            [str(py_exe), "-c", "import sys; print(f'{sys.version_info.major}.{sys.version_info.minor}')"],
+            text=True,
+            stderr=subprocess.DEVNULL,
+            timeout=10,
+        ).strip()
+        parts = out.split(".")
+        return int(parts[0]), int(parts[1])
+    except Exception:
+        return None
+
+
+def _find_compatible_windows_py_cmd() -> list[str] | None:
+    if sys.platform != "win32" or not shutil.which("py"):
+        return None
+    for ver in ("3.13", "3.12", "3.11"):
+        try:
+            res = subprocess.run(
+                ["py", f"-{ver}", "-c", "import sys; raise SystemExit(0)"],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                timeout=10,
+                check=False,
+            )
+            if res.returncode == 0:
+                return ["py", f"-{ver}"]
+        except Exception:
+            continue
+    return None
+
+
 def ensure_venv() -> Path:
     py = venv_python()
+    if py.is_file():
+        existing_ver = _probe_python_version(py)
+        if existing_ver is None or not _is_supported_version(existing_ver):
+            ver_str = f"{existing_ver[0]}.{existing_ver[1]}" if existing_ver else "desconocida"
+            print(
+                f"[1/5] Entorno virtual existente usa Python {ver_str} (incompatible; se requiere 3.11-3.13). "
+                f"Recreando {VENV_DIR} con Python {sys.version_info.major}.{sys.version_info.minor}...",
+                flush=True,
+            )
+            shutil.rmtree(VENV_DIR, ignore_errors=True)
     if not py.is_file():
-        print(f"[1/5] Creando entorno virtual en {VENV_DIR}...", flush=True)
+        print(f"[1/5] Creando entorno virtual en {VENV_DIR} (Python {sys.version_info.major}.{sys.version_info.minor})...", flush=True)
         _run([sys.executable, "-m", "venv", str(VENV_DIR)])
     else:
         print(f"[1/5] Entorno virtual detectado en {VENV_DIR}.", flush=True)
@@ -200,8 +251,26 @@ def main() -> int:
     ap.add_argument("--check-only", action="store_true", help="Solo comprueba rutas y estado actual sin instalar")
     args = ap.parse_args()
 
-    if sys.version_info < (3, 11):
-        print(f"ERROR: Se requiere Python 3.11+ (detectado {sys.version.split()[0]}).", file=sys.stderr)
+    cur_ver = (sys.version_info.major, sys.version_info.minor)
+    if not _is_supported_version(cur_ver):
+        alt_cmd = _find_compatible_windows_py_cmd()
+        if alt_cmd:
+            print(
+                f"Aviso: Python {sys.version.split()[0]} no es compatible con kokoro-onnx (<3.14). "
+                f"Relanzando instalador con {' '.join(alt_cmd)}...",
+                flush=True,
+            )
+            res = subprocess.run(alt_cmd + [str(Path(__file__).resolve())] + sys.argv[1:], check=False)
+            return res.returncode
+        print(
+            f"ERROR: Se requiere Python 3.11, 3.12 o 3.13 (detectado {sys.version.split()[0]}).\n"
+            "kokoro-onnx y onnxruntime aún no tienen paquetes compatibles con Python 3.14/3.15.\n"
+            "Instala Python 3.12 o 3.13 con cualquiera de estas opciones y vuelve a ejecutar 'Setup & Run.bat':\n"
+            "  - PowerShell (Windows Python Manager): py install 3.12\n"
+            "  - PowerShell (winget):                 winget install Python.Python.3.12\n"
+            "  - Web oficial:                         https://www.python.org/downloads/release/python-31210/",
+            file=sys.stderr,
+        )
         return 1
 
     if args.check_only:
